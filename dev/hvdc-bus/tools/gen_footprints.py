@@ -75,7 +75,7 @@ def main():
         L.M4_LEG_DX, L.M4_LEG_DY, L.M4_SLOT, L.M4_PAD, L.M4_BODY, "M4"))
 
     # ISO fuse outline: no pads, origin at the bus-side hole, fuse runs toward -y.
-    s = head("ISO_Fuse_53.5", "Littelfuse 10EV ZXPISO bolt-down fuse outline, holes 53.5 apart",
+    s = head("ISO_Fuse_53", "Littelfuse 10EV ZXPISO bolt-down fuse outline, holes 53.0 apart",
              "board_only exclude_from_pos_files exclude_from_bom")
     p = L.FUSE_PITCH
     s += text("reference", "REF**", 7.5, -p / 2 - 3, "F.SilkS", 1.2)
@@ -84,7 +84,7 @@ def main():
     s += rect("F.SilkS", -bd / 2, -p / 2 - bl / 2, bd / 2, -p / 2 + bl / 2, 0.15)
     s += rect("F.Fab", -L.FUSE_TAB_W / 2, -p / 2 - L.FUSE_L / 2, L.FUSE_TAB_W / 2, -p / 2 + L.FUSE_L / 2, 0.1)
     s += circle("F.Fab", 0, 0, 2.65, 0.1) + circle("F.Fab", 0, -p, 2.65, 0.1)
-    save("ISO_Fuse_53.5", s)
+    save("ISO_Fuse_53", s)
 
     # Output jumper pads: pad 1 = fused +, pad 2 = HV-. Origin between the pads.
     s = head("HVA280_Jumper_Pads", "Wire pads for jumpers to a TE HVA 280 2-position bulkhead header")

@@ -56,9 +56,10 @@ M4_PAD = (3.0, 3.8)
 # Littelfuse 10EV0xx.ZXPISO (bolt-down ISO, 500 V DC, 10-50 A). Datasheet
 # outline: 64.0 overall, mounting holes 53.5 +/-0.5 apart, hole 5.3, body
 # 37.9 long x 10.31 dia. (Values read from the 10EV+ datasheet text; check
-# against the outline drawing before ordering.) Mersen MEV55C-S is a different
-# (surface-mount end-cap) package and does NOT fit this footprint.
-FUSE_PITCH = 53.5
+# against the outline drawing before ordering.)
+# Screw pitch is set to 53.0 per Shawn (2026-12-26) so one footprint takes both the
+# Mersen and the Littelfuse ISO fuses; 53.0 is inside Littelfuse's 53.5 +/-0.5.
+FUSE_PITCH = 53.0
 FUSE_L = 64.0
 FUSE_BODY = (37.9, 10.31)
 FUSE_TAB_W = 13.5

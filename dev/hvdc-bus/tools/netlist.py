@@ -25,7 +25,7 @@ def components():
                       mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): "HV_P" for k in range(1, 5)}))
         c.append(dict(ref=f"XT{2*i+2}", value=f"{ch} out", footprint=f"{LIB}:STEIPU_ST-303_M4",
                       mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): out for k in range(1, 5)}))
-        c.append(dict(ref=f"F{i+1}", value=fuse, footprint=f"{LIB}:ISO_Fuse_53.5",
+        c.append(dict(ref=f"F{i+1}", value=fuse, footprint=f"{LIB}:ISO_Fuse_53",
                       mpn=f"Littelfuse {fuse} (hand-fit, M4 screws)", lcsc="", pins={}, fitted=False))
         c.append(dict(ref=f"P{i+1}", value=f"{ch}: {name}", footprint=f"{LIB}:HVA280_Jumper_Pads",
                       mpn=f"Jumper pads to TE HVA 280 bulkhead header, key {ch}", lcsc="",

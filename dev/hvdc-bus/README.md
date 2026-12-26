@@ -16,7 +16,7 @@ and HV- input, four individually fused outputs, nothing active.
 | Board | 196 x 125 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
 | Outputs (top edge) | P1-P4 = A, B, C, D, left to right. Each is a + / - pair of wire pads, 15 mm apart, for jumpers to a TE HVA 280 bulkhead header |
-| Fuses | F1-F4: Littelfuse 10EV ZXPISO bolt-down ISO fuses, holes 53.5 mm apart, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
+| Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
 | Mounting | Five M4 screws: four corners and the board centre. Every hole has a 9.5 mm copper-free radius on both layers (9 mm washer + 5 mm) |
 
 | Output | Load (RX-7 plan) | Suggested fuse |
@@ -36,9 +36,9 @@ and HV- input, four individually fused outputs, nothing active.
 ## Open items (v0.1)
 1. **HVA 280 PCB header footprint.** I couldn't get a TE drawing for a PCB-mount HVA 280 header. The 2103124 family is a panel (bulkhead) header with four M4 tapped holes, so v0.1 only has jumper pads. Send me the PCB header part number and its drawing, and the footprint drops into the same A-D positions.
 2. **Key C.** The 2103124 drawing lists keys A, B, D, E and F, with no C. Pick the fourth key (E?) or confirm a C variant exists.
-3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. Check the fuse outline drawing too: the 53.5 mm pitch and 13.5 mm tab width came from datasheet text, not the drawing.
+3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
 4. **Voltage rating.** The board is laid out for 1000 V, but 10EV fuses are rated 500 V DC (MEV55 is 550 V). That's fine for the 454 V RX-7 pack, but not for a real 800 V system.
-5. **Mersen MEV55C-S** is a surface-mount end-cap package, not an ISO bolt-down fuse, so it doesn't fit this footprint.
+5. **Fuse pitch 53.0 mm** so one footprint takes both Mersen and Littelfuse ISO fuses. Littelfuse gives 53.5 ±0.5 mm, so 53.0 is at the edge of its tolerance. Confirm the exact Mersen part number's pitch before ordering.
 6. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
 7. **Schematic.** None yet; the board is generated straight from `tools/netlist.py`.
 
