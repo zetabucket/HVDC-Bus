@@ -55,6 +55,7 @@ cd dev/hvdc-bus/tools
 python3 gen_footprints.py
 python3 gen_pcb.py      # must print 0 / 0 / 0 for violations, unconnected and footprint errors
 python3 gen_outputs.py  # fab/gerbers, fab/JLCPCB_upload (zip, BOM, CPL), docs/*.png
+python3 gen_viewer.py   # docs/hvdc_bus_3d.html: interactive 3D preview (three.js)
 ```
 JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz outer copper. The CPL origin is the board's bottom-left corner. The fuses are hand-fit and not in the JLC BOM.
 
