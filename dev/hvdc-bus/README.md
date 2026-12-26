@@ -38,7 +38,7 @@ and HV- input, four individually fused outputs, nothing active.
 2. **Key C.** The 2103124 drawing lists keys A, B, D, E and F, with no C. Pick the fourth key (E?) or confirm a C variant exists.
 3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
 4. **Voltage rating.** The board is laid out for 1000 V, but 10EV fuses are rated 500 V DC (MEV55C is 550 V). That's fine for the 454 V RX-7 pack, but not for a real 800 V system.
-5. **Fuse pitch 53.0 mm** so one footprint takes both the Mersen MEV55C-S and the Littelfuse 10EV ZXPISO. Littelfuse gives 53.5 ±0.5 mm, so 53.0 is at the edge of its tolerance. The Mersen datasheet calls for an 8-32 or M4 bolt at 4.7 N*m, which is above the ST-303's 2.8 N*m rating: tighten to the terminal's limit, or find a terminal rated for 4.7 N*m.
+5. **Fuse pitch 53.0 mm** so one footprint takes both the Mersen MEV55C-S and the Littelfuse 10EV ZXPISO. Mersen's slotted tabs take any pitch from 49.9 to 54.1 mm; Littelfuse gives 53.5 ±0.5 mm, so 53.0 suits both. The Mersen datasheet calls for an 8-32 or M4 bolt at 4.7 N*m, which is above the ST-303's 2.8 N*m rating: tighten to the terminal's limit, or find a terminal rated for 4.7 N*m.
 6. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
 7. **Schematic.** None yet; the board is generated straight from `tools/netlist.py`.
 

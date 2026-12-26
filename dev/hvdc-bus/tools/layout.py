@@ -57,6 +57,10 @@ M4_PAD = (3.0, 3.8)
 # outline: 64.0 overall, mounting holes 53.5 +/-0.5 apart, hole 5.3, body
 # 37.9 long x 10.31 dia. (Values read from the 10EV+ datasheet text; check
 # against the outline drawing before ordering.)
+# Mersen MEV55C-S (DS-DCMEV5055-05-0225-EN p.15): slotted tabs 10.0 wide x 0.8
+# thick, 4.6 slots, slot centres anywhere from 49.9 to 54.1 apart, 64.0 overall,
+# body dia 10.3 sitting 2.9 above the tab plane, 14.1 tall; 8-32 or M4 at 4.7 N*m.
+# Littelfuse needs 53.0-54.0 and Mersen 49.9-54.1, so 53.0 suits both.
 # Screw pitch is set to 53.0 per Shawn (2026-12-26) so one footprint takes both the
 # Mersen and the Littelfuse ISO fuses; 53.0 is inside Littelfuse's 53.5 +/-0.5.
 FUSE_PITCH = 53.0
