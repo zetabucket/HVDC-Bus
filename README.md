@@ -15,3 +15,7 @@ This HV expansion module is a dumb 1kV capable bus with ISO fuses and return cir
 - DCDC charge current out
 - Compressor out
 - PTC heater
+
+Core components consist of:
+- M5 threaded HV+ and - connects. Terminal: C47121895
+- ISO surface mount fuses. Mersen MEV55C-S, Littlefuse 10EV030.ZXPISO, and equivalent footprint fuses. Terminal: C48687438 ^^
