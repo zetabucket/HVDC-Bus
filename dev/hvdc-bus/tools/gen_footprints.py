@@ -87,7 +87,7 @@ def main():
     save("ISO_Fuse_53", s)
 
     # M4 mounting hole, non-plated, with the copper-free ring drawn on Fab/silk.
-    s = head("MountingHole_M4_HV", "M4 NPTH, 9 mm washer + 5 mm HV clearance ring",
+    s = head("MountingHole_M4_HV", f"M4 NPTH, 9 mm washer + {L.HV_CLR} mm HV clearance ring",
              "exclude_from_pos_files exclude_from_bom")
     s += (f'  (pad "" np_thru_hole circle (at 0 0) (size {f(L.HOLE_D)} {f(L.HOLE_D)}) '
           f'(drill {f(L.HOLE_D)}) (layers "*.Cu" "*.Mask"))\n')
