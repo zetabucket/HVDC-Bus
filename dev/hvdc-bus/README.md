@@ -1,0 +1,64 @@
+# HVDC-Bus v0.1: PCBA design notes
+
+A passive HV expansion board for the aux branches that the BMW SME no longer
+feeds once it is reused: OBC in, DC-DC out, e-compressor, PTC heater. One HV+
+and HV- input, four individually fused outputs, nothing active.
+
+> **Safety-critical: HV isolation.** This board carries pack voltage. The
+> spacings below are a starting point, not a certification. Hipot-test every
+> built board (see "Bring-up") before it sees a pack.
+
+![top](docs/hvdc_bus_top.png)
+
+## Floorplan
+| Item | Choice |
+|---|---|
+| Board | 196 x 125 mm, 2 layers, 2 oz, 1.6 mm FR4 |
+| Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
+| Outputs (top edge) | P1-P4 = A, B, C, D, left to right. Each is a + / - pair of wire pads, 15 mm apart, for jumpers to a TE HVA 280 bulkhead header |
+| Fuses | F1-F4: Littelfuse 10EV ZXPISO bolt-down ISO fuses, holes 53.5 mm apart, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
+| Mounting | Five M4 screws: four corners and the board centre. Every hole has a 9.5 mm copper-free radius on both layers (9 mm washer + 5 mm) |
+
+| Output | Load (RX-7 plan) | Suggested fuse |
+|---|---|---|
+| A | OBC in, Volt Gen2 3.6 kW, about 9.4 A | 10EV020.ZXPISO |
+| B | DC-DC out, Volt Gen2, about 8 A | 10EV020.ZXPISO |
+| C | Compressor, Denso ES34C, about 17 A | 10EV030.ZXPISO |
+| D | PTC heater, 5-7 kW, about 23 A | 10EV040.ZXPISO |
+
+## Copper
+- **HV+ bus:** a band along the bottom on both layers, from J1 to the bus-side terminal of every fuse.
+- **Fused outputs:** top layer, from each output-side fuse terminal up to its + pad.
+- **HV- return:** bottom layer over the upper area, from J2 to every - pad, plus a top-layer strip at J2. It never runs under the HV+ bus.
+- **Spacing:** 5.0 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2 above 500 V: 0.005 mm/V; IEC 60664-1 basic insulation at 1000 V, PD2, group IIIa is about the same). Copper is 4 mm from the board edge.
+- **Through-board overlap:** each output pour (top) sits over the HV- return (bottom), separated by 1.6 mm of FR4, which is solid insulation, not creepage. If you'd rather have no overlap at all, the next step is a comb-shaped HV- return between the channels, or 4 layers.
+
+## Open items (v0.1)
+1. **HVA 280 PCB header footprint.** I couldn't get a TE drawing for a PCB-mount HVA 280 header. The 2103124 family is a panel (bulkhead) header with four M4 tapped holes, so v0.1 only has jumper pads. Send me the PCB header part number and its drawing, and the footprint drops into the same A-D positions.
+2. **Key C.** The 2103124 drawing lists keys A, B, D, E and F, with no C. Pick the fourth key (E?) or confirm a C variant exists.
+3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. Check the fuse outline drawing too: the 53.5 mm pitch and 13.5 mm tab width came from datasheet text, not the drawing.
+4. **Voltage rating.** The board is laid out for 1000 V, but 10EV fuses are rated 500 V DC (MEV55 is 550 V). That's fine for the 454 V RX-7 pack, but not for a real 800 V system.
+5. **Mersen MEV55C-S** is a surface-mount end-cap package, not an ISO bolt-down fuse, so it doesn't fit this footprint.
+6. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
+7. **Schematic.** None yet; the board is generated straight from `tools/netlist.py`.
+
+## Bring-up
+1. Visually check the solder fillets on all eight fuse-terminal legs and both input terminals.
+2. Hipot each net pair (HV+ to HV-, each output to HV-, every net to the mounting screws), with no fuses fitted. A typical level for a 450 V system is 1.5 to 2 kV DC for 60 s, leakage under 1 mA, with no breakdown.
+3. Torque the fuse screws (M4, 2.8 N*m) and the input terminals (M5, 2.8 N*m).
+
+## Building
+Needs KiCad 7+ (`pcbnew` Python module and `kicad-cli`); the PNG previews need node and playwright.
+```
+cd dev/hvdc-bus/tools
+python3 gen_footprints.py
+python3 gen_pcb.py      # must print 0 / 0 / 0 for violations, unconnected and footprint errors
+python3 gen_outputs.py  # fab/gerbers, fab/JLCPCB_upload (zip, BOM, CPL), docs/*.png
+```
+JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz outer copper. The CPL origin is the board's bottom-left corner. The fuses are hand-fit and not in the JLC BOM.
+
+## Sources
+- SAMZO 9118535TD5 drawing: lcsc.com/datasheet/C47121895.pdf
+- STEIPU ST-303 drawing: lcsc.com/datasheet/C48687438.pdf
+- Littelfuse 10EV+ datasheet (ZXPISO outline values)
+- TE 2103124 customer drawing (HVA 280 2P header assembly with HVIL)

@@ -1,0 +1,11 @@
+Qty,References,MPN / description,Footprint
+2,J1 J2,SAMZO 9118535TD5,SAMZO_9118535TD5_M5
+8,XT1 XT2 XT3 XT4 XT5 XT6 XT7 XT8,STEIPU ST-303-43H2,STEIPU_ST-303_M4
+2,F1 F2,"Littelfuse 10EV020.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53.5
+1,P1,"Jumper pads to TE HVA 280 bulkhead header, key A",HVA280_Jumper_Pads
+1,P2,"Jumper pads to TE HVA 280 bulkhead header, key B",HVA280_Jumper_Pads
+1,F3,"Littelfuse 10EV030.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53.5
+1,P3,"Jumper pads to TE HVA 280 bulkhead header, key C",HVA280_Jumper_Pads
+1,F4,"Littelfuse 10EV040.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53.5
+1,P4,"Jumper pads to TE HVA 280 bulkhead header, key D",HVA280_Jumper_Pads
+5,H1 H2 H3 H4 H5,-,MountingHole_M4_HV
