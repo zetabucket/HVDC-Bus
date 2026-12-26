@@ -146,41 +146,46 @@ def build():
         bd.place(comps[f"XT{2*i+1}"], x, L.FUSE_BOT_Y)
         bd.place(comps[f"XT{2*i+2}"], x, L.FUSE_TOP_Y)
         bd.place(comps[f"F{i+1}"], x, L.FUSE_BOT_Y)
-        bd.place(comps[f"J{2*i+3}"], x - L.OUT_PITCH / 2, L.OUT_Y)
-        bd.place(comps[f"J{2*i+4}"], x + L.OUT_PITCH / 2, L.OUT_Y)
+        bd.place(comps[f"J{2*i+3}"], x + L.OUT_PITCH / 2, L.OUT_Y)   # + (M5), right
+        bd.place(comps[f"J{2*i+4}"], x - L.OUT_PITCH / 2, L.OUT_Y)   # - (M4), left
     for i, (x, y) in enumerate(L.HOLES):
         bd.place(comps[f"H{i+1}"], x, y)
         bd.keepout_circle(x, y, L.HOLE_KEEP_R)
 
-    # HV+ bus: bottom band on both layers, from the input terminal to every fuse.
-    bus = [(e, L.BUS_Y0), (W - e, L.BUS_Y0), (W - e, H - e), (e, H - e)]
-    bd.zone(bus, "HV_P", F, 1, "HV_P_top")
-    bd.zone(bus, "HV_P", B, 1, "HV_P_bot")
-    # Fused outputs: top layer from the output-side fuse terminal up to the + pad.
+    # Every net is poured identically on both layers and the nets never overlap in
+    # plan (see layout.py), so no + / - pair is separated only by the laminate.
+    def both(pts, net, prio, name):
+        bd.zone(pts, net, F, prio, name + "_top")
+        bd.zone(pts, net, B, prio, name + "_bot")
+
+    both([(e, L.BUS_Y0), (W - e, L.BUS_Y0), (W - e, H - e), (e, H - e)], "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
-        x0, x1 = max(e, x - L.OUT_HALF), min(W - e, x + L.OUT_HALF)
-        bd.zone([(x0, e), (x1, e), (x1, L.OUT_Y1), (x0, L.OUT_Y1)], f"OUT_{ch}", F, 2, f"OUT_{ch}")
-    # HV- return: bottom layer over the whole upper area (input terminal to every - pad),
-    # plus a top-layer strip at the input terminal. It never runs under the HV+ bus.
-    bd.zone([(e, e), (W - e, e), (W - e, L.RET_Y1), (e, L.RET_Y1)], "HV_N", B, 0, "HV_N_bot")
-    bd.zone([(e, e + 12), (L.NEG_STRIP_X1, e + 12), (L.NEG_STRIP_X1, L.RET_Y1), (e, L.RET_Y1)],
-            "HV_N", F, 0, "HV_N_top")
+        lo, up = L.OUT_LOW, L.OUT_UP
+        both([(x + up[0], L.OUT_Y0), (x + up[1], L.OUT_Y0), (x + up[1], L.OUT_SPLIT),
+              (x + lo[1], L.OUT_SPLIT), (x + lo[1], L.OUT_Y1), (x + lo[0], L.OUT_Y1),
+              (x + lo[0], L.OUT_SPLIT), (x + up[0], L.OUT_SPLIT)], f"OUT_{ch}", 2, f"OUT_{ch}")
+    pts = [(e, L.NEG_STRIP_Y1), (e, e), (W - e, e), (W - e, L.NEG_BAND_Y1)]
+    for x in reversed(L.CH_X):
+        t0, t1 = x + L.NEG_TOOTH[0], x + L.NEG_TOOTH[1]
+        pts += [(t1, L.NEG_BAND_Y1), (t1, L.NEG_TOOTH_Y1), (t0, L.NEG_TOOTH_Y1), (t0, L.NEG_BAND_Y1)]
+    pts = pts[:-2] + [(L.NEG_STRIP_X1, L.NEG_TOOTH_Y1), (L.NEG_STRIP_X1, L.NEG_STRIP_Y1)]
+    both(pts, "HV_N", 0, "HV_N")
 
     # Silk
     for i, (ch, x) in enumerate(zip(L.CH_NAMES, L.CH_X)):
         name, duty, fuse = N.CHANNELS[ch]
-        bd.silk(x, L.OUT_Y + 9.0, ch, 4.0)
-        bd.silk(x, L.OUT_Y + 13.5, name, 1.3, bold=False)
-        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 7.0, "+ M5", 1.8)
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 7.0, "- M4", 1.8)
-        bd.silk(x + 9.5, (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2, f"F{i+1}", 1.6, rot=90)
-        bd.silk(x - 9.5, (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2, fuse.split(".")[0], 1.1, bold=False, rot=90)
-    bd.silk(L.IN_X, L.IN_POS_Y - 8.0, "HV+ IN", 1.8)
-    bd.silk(L.IN_X, L.IN_NEG_Y + 8.0, "HV- IN", 1.8)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y + 7.6, ch, 3.0)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 7.8, "+ M5", 1.5)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 7.8, "- M4", 1.5)
+        mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
+        bd.silk(x + 9.5, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
+        bd.silk(x - 9.5, mid, fuse, 1.1, bold=False, rot=90)
+    bd.silk(L.IN_X, L.IN_POS_Y - 7.5, "HV+ IN", 1.8)
+    bd.silk(L.IN_X, L.IN_NEG_Y + 7.5, "HV- IN", 1.8)
     bd.silk(W / 2, H - 9.0, "DANGER  HIGH VOLTAGE  500 V DC", 2.2)
     bd.silk(W / 2, H - 5.5, "HVDC-BUS v0.1   M5 and M4 screws 2.8 N*m", 1.2, bold=False)
-    bd.silk(W / 2, (L.RET_Y1 + L.BUS_Y0) / 2 - 1.2, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
-    bd.silk(W / 2, (L.RET_Y1 + L.BUS_Y0) / 2 + 2.0, "HV- return (bottom)", 1.2, pcbnew.B_SilkS, bold=False)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 11.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 14.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
 
 

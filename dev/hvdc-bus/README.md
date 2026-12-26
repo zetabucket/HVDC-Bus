@@ -13,7 +13,7 @@ and HV- input, four individually fused outputs, nothing active.
 ## Floorplan
 | Item | Choice |
 |---|---|
-| Board | 152 x 104 mm, 2 layers, 2 oz, 1.6 mm FR4 |
+| Board | 152 x 108 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
@@ -27,11 +27,11 @@ and HV- input, four individually fused outputs, nothing active.
 | D | PTC heater, 5-7 kW, about 23 A | 10EV040.ZXPISO |
 
 ## Copper
-- **HV+ bus:** a band along the bottom on both layers, from J1 to the bus-side terminal of every fuse.
-- **Fused outputs:** top layer, from each output-side fuse terminal up to its + pad.
-- **HV- return:** bottom layer over the upper area, from J2 to every - pad, plus a top-layer strip at J2. It never runs under the HV+ bus.
+Every net is poured identically on both layers, and HV+ and HV- copper never overlap in plan, so no + / - pair is separated only by the 1.6 mm laminate.
+- **HV+ bus:** a band along the bottom, from J1 through the bus-side terminal of every fuse.
+- **Fused outputs:** per channel, an L-shaped pour from the output-side fuse terminal up to the + (M5) terminal. The + terminal sits to the right of that channel's - terminal.
+- **HV- return:** a band along the top edge above the output terminals, a tooth down onto every - (M4) terminal, and a strip down the left edge to J2.
 - **Spacing (500 V design):** 2.5 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2, 301-500 V: 2.5 mm; IEC 60664-1 table F.4, printed wiring, pollution degree 2, 500 V: 2.5 mm). Copper is 2.5 mm from the board edge. The RX-7 pack peaks at 454 V.
-- **Through-board overlap:** each output pour (top) sits over the HV- return (bottom), separated by 1.6 mm of FR4, which is solid insulation, not creepage. If you'd rather have no overlap at all, the next step is a comb-shaped HV- return between the channels, or 4 layers.
 
 ## Open items (v0.1)
 1. **HVA 280 PCB header footprint.** Outputs are M5/M4 terminal pairs for jumpers to bulkhead HVA 280 headers (TE 2103124 family, panel-mounted on four M4 holes). A PCB-mount HVA 280 header option still needs its part number and drawing.

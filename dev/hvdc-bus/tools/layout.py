@@ -91,25 +91,41 @@ CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Centre screw sits midway between B and C; with four equal channels the board is
 # then symmetric about it, so the right margin equals CH_X0.
 BOARD_W = CH_X[1] + CH_X[2]
-BOARD_H = 104.0
+BOARD_H = 108.0
 CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
          CENTER_HOLE]
 
-FUSE_BOT_Y = 86.0                    # bus-side terminal centre
-FUSE_TOP_Y = FUSE_BOT_Y - FUSE_PITCH # output-side terminal centre (43.5)
+# Copper topology (per Shawn 2026-12-26): HV+ and HV- copper never overlap in plan,
+# on either layer, so no + / - pair is separated only by the 1.6 mm laminate. Each
+# net is poured identically on both layers (the board is a stack of two identical
+# planar layouts):
+#   HV- : a band along the top edge above the output terminals, a tooth down onto
+#         every - (M4) output terminal, and a strip down the left edge to J2.
+#   OUT : per channel, an L from the output-side fuse terminal up to the + (M5)
+#         output terminal, which sits to the RIGHT of that channel's - terminal.
+#   HV+ : a band along the bottom edge from J1 through every bus-side fuse terminal.
+OUT_Y = 20.0                         # output terminal row (overrides the value above)
+NEG_BAND_Y1 = OUT_Y - 7.0            # HV- top band bottom edge (band is 10.5 mm wide)
+NEG_TOOTH_Y1 = OUT_Y + 5.0           # HV- tooth bottom edge (covers the M4 pads, +-4.5)
+NEG_TOOTH = (-14.0, -1.5)            # tooth x span relative to the channel centre
+NEG_STRIP_X1 = 18.75                 # HV- left strip right edge
+NEG_STRIP_Y1 = 66.0                  # HV- left strip bottom edge
 
-BUS_Y0 = 76.0                        # HV+ bus band top edge (both layers)
-RET_Y1 = 66.0                        # HV- return pour bottom edge (bottom layer)
-OUT_Y1 = FUSE_TOP_Y + 7.0            # output pour bottom edge (top layer)
-OUT_HALF = 14.5                      # output pour half width
+FUSE_TOP_Y = 36.0                    # output-side terminal centre: clears the tooth by 2.5
+FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre (89.0)
+OUT_LOW = (-6.75, 14.5)              # OUT lower part x span: fuse terminal pads, full-width neck
+OUT_UP = (1.5, 14.5)                 # OUT upper part x span (covers the + M5 pads)
+OUT_Y0 = OUT_Y - 4.5                 # OUT top edge: 2.5 below the HV- band
+OUT_SPLIT = NEG_TOOTH_Y1 + 2.5       # where the L widens to the lower part
+OUT_Y1 = FUSE_TOP_Y + 7.0            # OUT bottom edge
+
+BUS_Y0 = 80.0                        # HV+ bus band top edge (both layers)
 
 IN_X = 12.0
-IN_POS_Y = 84.0                      # HV+ input terminal centre
-IN_NEG_Y = 30.0                      # HV- input terminal centre
-NEG_STRIP_X1 = 18.7                  # top-layer HV- strip right edge at the input
-
+IN_POS_Y = 87.0                      # HV+ input terminal centre
+IN_NEG_Y = 48.0                      # HV- input terminal centre, in the left strip
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,
