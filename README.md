@@ -10,7 +10,7 @@ I am used to reusing and hijacking BMW 61278873464 SME modules
 
 I use it for DCFC, Pyros, main thermal fusing, and dcfc contacts. It also has a second set of downstream precharged terminals that are used for ancillaries. BMW has this as a separate module in the iX, i4 engine bay. Since we ain't using that, I have to redesign the same features in the aggregate. 
 
-This HV expansion module is a dumb 1kV capable bus with ISO fuses and return circuit for the following:
+This HV expansion module is a dumb 500V capable bus with ISO fuses and return circuit for the following:
 - OBC charge current in
 - DCDC charge current out
 - Compressor out
