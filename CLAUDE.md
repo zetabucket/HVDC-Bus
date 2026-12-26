@@ -19,7 +19,7 @@ Do not hand-edit `dev/hvdc-bus/kicad/hvdc_bus.kicad_pcb`: change the scripts in 
 | `gen_pcb.py` | Places parts, pours zones, silk; runs DRC to `kicad/drc_report.txt` |
 | `gen_outputs.py` | Gerbers and drill, JLC BOM and CPL (`fab/JLCPCB_upload/`), PNG previews (`docs/`) |
 
-Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 5.0 mm between nets and from copper to any screw washer.
+Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm between nets and from copper to any screw washer (500 V design, `layout.HV_CLR`).
 
 ## Conventions
 - Work on a feature branch and open a PR to `main`.

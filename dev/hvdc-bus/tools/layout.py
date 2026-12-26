@@ -12,14 +12,14 @@ Floorplan (top view):
 """
 
 # ---------------------------------------------------------------- isolation
-# Design voltage 1000 V DC between HV+ and HV-, and from either to chassis.
-# IPC-2221B table 6-1, B2 (external, uncoated, sea level) above 500 V:
-# 0.005 mm/V -> 5.0 mm. IEC 60664-1 basic insulation at 1000 V, pollution
-# degree 2, material group IIIa is about 5.0 mm creepage as well. 5 mm is
-# used everywhere copper of two different nets meets on one layer, and from
-# copper to any screw washer (chassis).
-HV_CLR = 5.0
-EDGE_CLR = 4.0           # copper to board edge (enclosure wall assumed metal: see README)
+# Design voltage 500 V DC (pack max 454 V) between HV+ and HV-, and from either
+# to chassis (per Shawn, 2026-12-26; v0.1 was laid out for 1000 V).
+# IPC-2221B table 6-1, B2 (external, uncoated, sea level) 301-500 V: 2.5 mm.
+# IEC 60664-1 table F.4, printed wiring material, pollution degree 2, 500 V:
+# 2.5 mm creepage for basic insulation. 2.5 mm is used wherever copper of two
+# nets meets on one layer, and from copper to any screw washer (chassis).
+HV_CLR = 2.5
+EDGE_CLR = 2.5           # copper to board edge (enclosure wall assumed metal: see README)
 
 CU_LAYERS = 2            # 2 layers, 2 oz (70 um) each
 BOARD_T = 1.6
@@ -72,15 +72,15 @@ FUSE_TAB_W = 13.5
 # Each output is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead
 # header: + on the M5 terminal (SAMZO 9118535TD5), - on the M4 terminal (STEIPU
 # ST-303-43H2). The different screw sizes are the poka-yoke against swapping
-# polarity. Spacing: M5 pads reach 6.65 from centre, M4 pads 6.25, plus 5.0 HV
-# clearance -> 17.9 minimum; 19.0 used.
-OUT_PITCH = 19.0         # + terminal centre to - terminal centre
+# polarity. Spacing: M5 pads reach 6.65 from centre, M4 pads 6.25, plus the HV
+# clearance; 0.6 margin on top.
+OUT_PITCH = round(M5_LEG_DX / 2 + M5_PAD[0] / 2 + M4_LEG_DX / 2 + M4_PAD[0] / 2 + HV_CLR + 0.6, 1)
 OUT_Y = 15.0             # output terminal row
 
 # ---------------------------------------------------------------- holes
 HOLE_D = 4.3             # M4 clearance, non-plated
 WASHER_D = 9.0           # M4 DIN 125 washer
-HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (9.5)
+HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (7.0)
 HOLE_INSET = 6.0
 
 # ---------------------------------------------------------------- floorplan
@@ -103,7 +103,7 @@ FUSE_TOP_Y = FUSE_BOT_Y - FUSE_PITCH # output-side terminal centre (43.5)
 BUS_Y0 = 82.0                        # HV+ bus band top edge (both layers)
 RET_Y1 = 70.0                        # HV- return pour bottom edge (bottom layer)
 OUT_Y1 = FUSE_TOP_Y + 7.0            # output pour bottom edge (top layer)
-OUT_HALF = 17.0                      # output pour half width (6 mm gap to the next channel)
+OUT_HALF = 17.0                      # output pour half width (6 mm gap between channels)
 
 IN_X = 16.0
 IN_POS_Y = 102.0                     # HV+ input terminal centre

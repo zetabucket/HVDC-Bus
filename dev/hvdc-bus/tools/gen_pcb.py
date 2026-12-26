@@ -178,7 +178,7 @@ def build():
     bd.silk(L.IN_X, L.IN_POS_Y - 8.0, "HV+ IN", 1.8)
     bd.silk(L.IN_X, L.IN_NEG_Y + 8.0, "HV- IN", 1.8)
     bd.silk(L.IN_X, L.IN_POS_Y + 8.0, "M5 2.8 N*m", 1.0, bold=False)
-    bd.silk(W / 2, H - 9.0, "DANGER  HIGH VOLTAGE  1000 V DC", 2.2)
+    bd.silk(W / 2, H - 9.0, "DANGER  HIGH VOLTAGE  500 V DC", 2.2)
     bd.silk(W / 2, H - 5.5, "HVDC-BUS v0.1   fuse screws M4 2.8 N*m", 1.2, bold=False)
     bd.silk(W / 2, 72.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
     bd.silk(W / 2, 76.0, "HV- return (bottom)", 1.2, pcbnew.B_SilkS, bold=False)

@@ -15,9 +15,9 @@ and HV- input, four individually fused outputs, nothing active.
 |---|---|
 | Board | 196 x 125 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
-| Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2), 19 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
+| Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
-| Mounting | Five M4 screws: four corners and the board centre. Every hole has a 9.5 mm copper-free radius on both layers (9 mm washer + 5 mm) |
+| Mounting | Five M4 screws: four corners and the board centre. Every hole has a 7.0 mm copper-free radius on both layers (9 mm washer + 2.5 mm) |
 
 | Output | Load (RX-7 plan) | Suggested fuse |
 |---|---|---|
@@ -30,14 +30,14 @@ and HV- input, four individually fused outputs, nothing active.
 - **HV+ bus:** a band along the bottom on both layers, from J1 to the bus-side terminal of every fuse.
 - **Fused outputs:** top layer, from each output-side fuse terminal up to its + pad.
 - **HV- return:** bottom layer over the upper area, from J2 to every - pad, plus a top-layer strip at J2. It never runs under the HV+ bus.
-- **Spacing:** 5.0 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2 above 500 V: 0.005 mm/V; IEC 60664-1 basic insulation at 1000 V, PD2, group IIIa is about the same). Copper is 4 mm from the board edge.
+- **Spacing (500 V design):** 2.5 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2, 301-500 V: 2.5 mm; IEC 60664-1 table F.4, printed wiring, pollution degree 2, 500 V: 2.5 mm). Copper is 2.5 mm from the board edge. The RX-7 pack peaks at 454 V.
 - **Through-board overlap:** each output pour (top) sits over the HV- return (bottom), separated by 1.6 mm of FR4, which is solid insulation, not creepage. If you'd rather have no overlap at all, the next step is a comb-shaped HV- return between the channels, or 4 layers.
 
 ## Open items (v0.1)
 1. **HVA 280 PCB header footprint.** Outputs are M5/M4 terminal pairs for jumpers to bulkhead HVA 280 headers (TE 2103124 family, panel-mounted on four M4 holes). A PCB-mount HVA 280 header option still needs its part number and drawing.
 2. **Key C.** The 2103124 drawing lists keys A, B, D, E and F, with no C. Pick the fourth key (E?) or confirm a C variant exists.
 3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
-4. **Voltage rating.** The board is laid out for 1000 V, but 10EV fuses are rated 500 V DC (MEV55C is 550 V). That's fine for the 454 V RX-7 pack, but not for a real 800 V system.
+4. **Voltage rating.** The board is laid out for 500 V DC, which matches the fuses (10EV 500 V, MEV55C 550 V) and the 454 V RX-7 pack. It is not suitable for an 800 V system.
 5. **Fuse pitch 53.0 mm** so one footprint takes both the Mersen MEV55C-S and the Littelfuse 10EV ZXPISO. Mersen's slotted tabs take any pitch from 49.9 to 54.1 mm; Littelfuse gives 53.5 ±0.5 mm, so 53.0 suits both. The Mersen datasheet calls for an 8-32 or M4 bolt at 4.7 N*m, which is above the ST-303's 2.8 N*m rating: tighten to the terminal's limit, or find a terminal rated for 4.7 N*m.
 6. **Plastic divider (later).** A divider between each output's + and - terminals, and between channels, is planned. It can key into routed slots in the board, which would also add creepage distance; add them in `layout.py` when the divider is designed.
 7. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
