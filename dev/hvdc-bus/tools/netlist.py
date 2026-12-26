@@ -27,9 +27,10 @@ def components():
                       mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): out for k in range(1, 5)}))
         c.append(dict(ref=f"F{i+1}", value=fuse, footprint=f"{LIB}:ISO_Fuse_53",
                       mpn=f"Littelfuse {fuse} (hand-fit, M4 screws)", lcsc="", pins={}, fitted=False))
-        c.append(dict(ref=f"P{i+1}", value=f"{ch}: {name}", footprint=f"{LIB}:HVA280_Jumper_Pads",
-                      mpn=f"Jumper pads to TE HVA 280 bulkhead header, key {ch}", lcsc="",
-                      pins={"1": out, "2": "HV_N"}, fitted=False))
+        c.append(dict(ref=f"J{2*i+3}", value=f"{ch}+ {name}", footprint=f"{LIB}:SAMZO_9118535TD5_M5",
+                      mpn="SAMZO 9118535TD5", lcsc="C47121895", pins={str(k): out for k in range(1, 5)}))
+        c.append(dict(ref=f"J{2*i+4}", value=f"{ch}- return", footprint=f"{LIB}:STEIPU_ST-303_M4",
+                      mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): "HV_N" for k in range(1, 5)}))
     for i in range(len(L.HOLES)):
         c.append(dict(ref=f"H{i+1}", value="M4", footprint=f"{LIB}:MountingHole_M4_HV",
                       mpn="-", lcsc="", pins={}, fitted=False))

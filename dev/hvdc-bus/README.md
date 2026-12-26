@@ -15,7 +15,7 @@ and HV- input, four individually fused outputs, nothing active.
 |---|---|
 | Board | 196 x 125 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
-| Outputs (top edge) | P1-P4 = A, B, C, D, left to right. Each is a + / - pair of wire pads, 15 mm apart, for jumpers to a TE HVA 280 bulkhead header |
+| Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2), 19 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
 | Mounting | Five M4 screws: four corners and the board centre. Every hole has a 9.5 mm copper-free radius on both layers (9 mm washer + 5 mm) |
 
@@ -34,7 +34,7 @@ and HV- input, four individually fused outputs, nothing active.
 - **Through-board overlap:** each output pour (top) sits over the HV- return (bottom), separated by 1.6 mm of FR4, which is solid insulation, not creepage. If you'd rather have no overlap at all, the next step is a comb-shaped HV- return between the channels, or 4 layers.
 
 ## Open items (v0.1)
-1. **HVA 280 PCB header footprint.** I couldn't get a TE drawing for a PCB-mount HVA 280 header. The 2103124 family is a panel (bulkhead) header with four M4 tapped holes, so v0.1 only has jumper pads. Send me the PCB header part number and its drawing, and the footprint drops into the same A-D positions.
+1. **HVA 280 PCB header footprint.** Outputs are M5/M4 terminal pairs for jumpers to bulkhead HVA 280 headers (TE 2103124 family, panel-mounted on four M4 holes). A PCB-mount HVA 280 header option still needs its part number and drawing.
 2. **Key C.** The 2103124 drawing lists keys A, B, D, E and F, with no C. Pick the fourth key (E?) or confirm a C variant exists.
 3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
 4. **Voltage rating.** The board is laid out for 1000 V, but 10EV fuses are rated 500 V DC (MEV55C is 550 V). That's fine for the 454 V RX-7 pack, but not for a real 800 V system.

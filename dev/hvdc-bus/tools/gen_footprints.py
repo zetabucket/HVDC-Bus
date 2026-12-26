@@ -86,19 +86,6 @@ def main():
     s += circle("F.Fab", 0, 0, 2.65, 0.1) + circle("F.Fab", 0, -p, 2.65, 0.1)
     save("ISO_Fuse_53", s)
 
-    # Output jumper pads: pad 1 = fused +, pad 2 = HV-. Origin between the pads.
-    s = head("HVA280_Jumper_Pads", "Wire pads for jumpers to a TE HVA 280 2-position bulkhead header")
-    d = L.OUT_PITCH / 2
-    for n, x in ((1, -d), (2, d)):
-        s += (f'  (pad "{n}" thru_hole circle (at {f(x)} 0) (size {f(L.OUT_PAD)} {f(L.OUT_PAD)}) '
-              f'(drill {f(L.OUT_DRILL)}) (layers "*.Cu" "*.Mask"))\n')
-    s += text("reference", "REF**", 0, 5.0, "F.Fab", 1.0)
-    s += text("value", "HVA280", 0, 6.5, "F.Fab", 1.0, hide=True)
-    s += text("user", "+", -d, -4.8, "F.SilkS", 2.5)
-    s += text("user", "-", d, -4.8, "F.SilkS", 2.5)
-    s += rect("F.CrtYd", -d - 3.2, -3.2, d + 3.2, 3.2, 0.05)
-    save("HVA280_Jumper_Pads", s)
-
     # M4 mounting hole, non-plated, with the copper-free ring drawn on Fab/silk.
     s = head("MountingHole_M4_HV", "M4 NPTH, 9 mm washer + 5 mm HV clearance ring",
              "exclude_from_pos_files exclude_from_bom")

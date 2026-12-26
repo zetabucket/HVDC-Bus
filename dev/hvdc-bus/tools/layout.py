@@ -69,13 +69,13 @@ FUSE_BODY = (37.9, 10.31)
 FUSE_TAB_W = 13.5
 
 # ---------------------------------------------------------------- outputs
-# Jumper pads for bulkhead HVA 280 connectors (TE 2103124-x: -1 key A,
-# -2 key B, -4 key D; the 2-position family has no key C listed, see README).
-# Pads take up to 4 mm2 jumper wire (HVA 280 blade terminal 2-2141600-2 range).
-OUT_PITCH = 15.0         # + to - pad spacing
-OUT_DRILL = 2.8
-OUT_PAD = 5.2
-OUT_Y = 15.0             # output pad row
+# Each output is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead
+# header: + on the M5 terminal (SAMZO 9118535TD5), - on the M4 terminal (STEIPU
+# ST-303-43H2). The different screw sizes are the poka-yoke against swapping
+# polarity. Spacing: M5 pads reach 6.65 from centre, M4 pads 6.25, plus 5.0 HV
+# clearance -> 17.9 minimum; 19.0 used.
+OUT_PITCH = 19.0         # + terminal centre to - terminal centre
+OUT_Y = 15.0             # output terminal row
 
 # ---------------------------------------------------------------- holes
 HOLE_D = 4.3             # M4 clearance, non-plated
@@ -103,7 +103,7 @@ FUSE_TOP_Y = FUSE_BOT_Y - FUSE_PITCH # output-side terminal centre (43.5)
 BUS_Y0 = 82.0                        # HV+ bus band top edge (both layers)
 RET_Y1 = 70.0                        # HV- return pour bottom edge (bottom layer)
 OUT_Y1 = FUSE_TOP_Y + 7.0            # output pour bottom edge (top layer)
-OUT_HALF = 14.0                      # output pour half width
+OUT_HALF = 17.0                      # output pour half width (6 mm gap to the next channel)
 
 IN_X = 16.0
 IN_POS_Y = 102.0                     # HV+ input terminal centre

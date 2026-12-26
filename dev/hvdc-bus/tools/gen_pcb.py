@@ -146,7 +146,8 @@ def build():
         bd.place(comps[f"XT{2*i+1}"], x, L.FUSE_BOT_Y)
         bd.place(comps[f"XT{2*i+2}"], x, L.FUSE_TOP_Y)
         bd.place(comps[f"F{i+1}"], x, L.FUSE_BOT_Y)
-        bd.place(comps[f"P{i+1}"], x, L.OUT_Y)
+        bd.place(comps[f"J{2*i+3}"], x - L.OUT_PITCH / 2, L.OUT_Y)
+        bd.place(comps[f"J{2*i+4}"], x + L.OUT_PITCH / 2, L.OUT_Y)
     for i, (x, y) in enumerate(L.HOLES):
         bd.place(comps[f"H{i+1}"], x, y)
         bd.keepout_circle(x, y, L.HOLE_KEEP_R)
@@ -168,8 +169,10 @@ def build():
     # Silk
     for i, (ch, x) in enumerate(zip(L.CH_NAMES, L.CH_X)):
         name, duty, fuse = N.CHANNELS[ch]
-        bd.silk(x, L.OUT_Y + 7.5, ch, 4.0)
-        bd.silk(x, L.OUT_Y + 12.0, name, 1.3, bold=False)
+        bd.silk(x, L.OUT_Y + 9.0, ch, 4.0)
+        bd.silk(x, L.OUT_Y + 13.5, name, 1.3, bold=False)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 7.5, "+ M5", 1.8)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 7.5, "- M4", 1.8)
         bd.silk(x + 9.5, (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2, f"F{i+1}", 1.6, rot=90)
         bd.silk(x - 9.5, (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2, fuse.split(".")[0], 1.1, bold=False, rot=90)
     bd.silk(L.IN_X, L.IN_POS_Y - 8.0, "HV+ IN", 1.8)
