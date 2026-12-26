@@ -106,7 +106,7 @@ def main():
                 bot=face(b, pcbnew.B_Cu, pcbnew.B_SilkS, True), parts=parts(b))
     tpl = open(os.path.join(HERE, "viewer_template.html")).read()
     with open(OUT, "w") as fh:
-        fh.write(tpl.replace("/*DATA*/null", json.dumps(data)))
+        fh.write(tpl.replace("{W}", f"{L.BOARD_W:g}").replace("{H}", f"{L.BOARD_H:g}").replace("/*DATA*/null", json.dumps(data)))
     print("viewer ->", OUT, os.path.getsize(OUT) // 1024, "KB")
 
 

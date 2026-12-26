@@ -75,7 +75,7 @@ FUSE_TAB_W = 13.5
 # polarity. Spacing: M5 pads reach 6.65 from centre, M4 pads 6.25, plus the HV
 # clearance; 0.6 margin on top.
 OUT_PITCH = round(M5_LEG_DX / 2 + M5_PAD[0] / 2 + M4_LEG_DX / 2 + M4_PAD[0] / 2 + HV_CLR + 0.6, 1)
-OUT_Y = 15.0             # output terminal row
+OUT_Y = 12.0             # output terminal row
 
 # ---------------------------------------------------------------- holes
 HOLE_D = 4.3             # M4 clearance, non-plated
@@ -85,30 +85,30 @@ HOLE_INSET = 6.0
 
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
-CH_PITCH = 40.0
-CH_X0 = 38.0             # channel A centre
+CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
+CH_X0 = 28.0             # channel A centre: A+ pads clear the corner screw keep-out
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Centre screw sits midway between B and C; with four equal channels the board is
 # then symmetric about it, so the right margin equals CH_X0.
 BOARD_W = CH_X[1] + CH_X[2]
-BOARD_H = 125.0
+BOARD_H = 104.0
 CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
          CENTER_HOLE]
 
-FUSE_BOT_Y = 97.0                    # bus-side terminal centre
+FUSE_BOT_Y = 86.0                    # bus-side terminal centre
 FUSE_TOP_Y = FUSE_BOT_Y - FUSE_PITCH # output-side terminal centre (43.5)
 
-BUS_Y0 = 82.0                        # HV+ bus band top edge (both layers)
-RET_Y1 = 70.0                        # HV- return pour bottom edge (bottom layer)
+BUS_Y0 = 76.0                        # HV+ bus band top edge (both layers)
+RET_Y1 = 66.0                        # HV- return pour bottom edge (bottom layer)
 OUT_Y1 = FUSE_TOP_Y + 7.0            # output pour bottom edge (top layer)
-OUT_HALF = 17.0                      # output pour half width (6 mm gap between channels)
+OUT_HALF = 14.5                      # output pour half width
 
-IN_X = 16.0
-IN_POS_Y = 102.0                     # HV+ input terminal centre
-IN_NEG_Y = 40.0                      # HV- input terminal centre
-NEG_STRIP_X1 = 22.0                  # top-layer HV- strip right edge at the input
+IN_X = 12.0
+IN_POS_Y = 84.0                      # HV+ input terminal centre
+IN_NEG_Y = 30.0                      # HV- input terminal centre
+NEG_STRIP_X1 = 18.7                  # top-layer HV- strip right edge at the input
 
 
 def summary():

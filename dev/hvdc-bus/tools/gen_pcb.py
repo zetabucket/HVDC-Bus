@@ -171,17 +171,16 @@ def build():
         name, duty, fuse = N.CHANNELS[ch]
         bd.silk(x, L.OUT_Y + 9.0, ch, 4.0)
         bd.silk(x, L.OUT_Y + 13.5, name, 1.3, bold=False)
-        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 7.5, "+ M5", 1.8)
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 7.5, "- M4", 1.8)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 7.0, "+ M5", 1.8)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 7.0, "- M4", 1.8)
         bd.silk(x + 9.5, (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2, f"F{i+1}", 1.6, rot=90)
         bd.silk(x - 9.5, (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2, fuse.split(".")[0], 1.1, bold=False, rot=90)
     bd.silk(L.IN_X, L.IN_POS_Y - 8.0, "HV+ IN", 1.8)
     bd.silk(L.IN_X, L.IN_NEG_Y + 8.0, "HV- IN", 1.8)
-    bd.silk(L.IN_X, L.IN_POS_Y + 8.0, "M5 2.8 N*m", 1.0, bold=False)
     bd.silk(W / 2, H - 9.0, "DANGER  HIGH VOLTAGE  500 V DC", 2.2)
-    bd.silk(W / 2, H - 5.5, "HVDC-BUS v0.1   fuse screws M4 2.8 N*m", 1.2, bold=False)
-    bd.silk(W / 2, 72.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
-    bd.silk(W / 2, 76.0, "HV- return (bottom)", 1.2, pcbnew.B_SilkS, bold=False)
+    bd.silk(W / 2, H - 5.5, "HVDC-BUS v0.1   M5 and M4 screws 2.8 N*m", 1.2, bold=False)
+    bd.silk(W / 2, (L.RET_Y1 + L.BUS_Y0) / 2 - 1.2, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
+    bd.silk(W / 2, (L.RET_Y1 + L.BUS_Y0) / 2 + 2.0, "HV- return (bottom)", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
 
 
