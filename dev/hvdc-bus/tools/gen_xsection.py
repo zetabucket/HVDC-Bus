@@ -151,7 +151,7 @@ def main():
         layer = Image.new("RGB", (W, H), col.get(net, (190, 170, 120)))
         img.paste(layer, (pad, pad), small.point(lambda v: 255 if v > 127 else 0))
     for cx_, cy_ in L.FIRTREE_HOLES:
-        r = L.FIRTREE_D / 2 * P
+        r = L.FIRTREE_PAD / 2 * P
         d.ellipse([pad + cx_ * P - r, pad + cy_ * P - r, pad + cx_ * P + r, pad + cy_ * P + r], fill=(60, 60, 60))
     for x, y in L.HOLES:
         r = L.HOLE_D / 2 * P

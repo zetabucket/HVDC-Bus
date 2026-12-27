@@ -16,9 +16,10 @@ Exposed metal, by potential:
 Fins (all FIN_H tall):
   output row : between every - / + pair, from the top rail down past the terminals,
                and an end fin outboard of A- and D+
-  - pocket   : under every - terminal (except A's) a short cross fin closes the pocket,
-               and a fin runs on down between the fuses to the bottom rail
-               (B / C: beside a tube round the centre screw, clear of the centre silk)
+  - pocket   : under every - terminal (except A's) a short cross fin closes the pocket
+  fuses      : two walls between every pair of fuses, so each fuse runs in its own
+               channel, closed at the bottom by a full-height bottom rail: a dropped
+               fuse screw can't leave it (B / C walls merge with the centre screw tube)
   left strip : J2 / J1 cross fin; a fin between the input terminals and fuse A
   right end  : a fin outboard of fuse D
   corners    : a tall arc between each corner screw (chassis) and the terminals
@@ -38,6 +39,7 @@ fin that runs beside a hole gets a boss over it.
 Coordinates: KiCad 3D-model axes (x right, y up = -board y, z up from the board's
 top face), so the STEP drops on the board at the origin.
 """
+import math
 import os
 
 import cadquery as cq
@@ -49,17 +51,18 @@ import layout as L
 HERE = os.path.dirname(os.path.abspath(__file__))
 MECH = os.path.join(HERE, "..", "mech")
 
-T = 2.0                    # nominal wall thickness
+T = 2.0                    # nominal wall thickness (at mid height)
+DRAFT = 3.0                # deg, every moulded side wall (Shawn 2026-12-26)
 FIN_H = 20.0               # over the board: lug + screw head ~13 on the output terminals,
                            # Littelfuse end caps 17.7, Mersen body top 20.3 (ceramic)
 RAIL_H = 3.0               # edge rail, under the cables leaving the output terminals
-X0, Y0 = 5.6, 12.0         # rail centrelines: left inboard of the HV IN labels (x <= 3.8,
+X0, Y0 = L.DIV_RAIL_X0, L.DIV_RAIL_Y0         # rail centrelines: left inboard of the HV IN labels (x <= 3.8,
 X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5   # J1/J2 bodies from 7.4); top just above the
                            # output terminals (pads from 13.5), the + / - marks above it
 WEB_T = 1.5                # base web lying on the board face (stiffness, board protection)
 WEB_CLR = 0.5              # web cut-out clearance round pads and bodies
 RIB_H = 6.0                # cross rib under the fuse bodies (Littelfuse body bottom ~7.0)
-CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2      # arc centreline round a corner screw (5.9)
+CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2 + FIN_H / 2 * math.tan(math.radians(DRAFT))   # arc centreline round a corner screw: base face 0.5 off the washer
 POCKET_Y = 27.6            # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5
 FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
 J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
@@ -86,13 +89,12 @@ def plan():
     for x in L.CH_X:
         fins.append([(x + 0.3, Y0), (x + 0.3, POCKET_Y)])
     for xl, xr in zip(L.CH_X, L.CH_X[1:]):
-        xm = xl + L.FUSE_DX + (L.FUSE_X[1] - L.FUSE_X[0]) / 2     # between the fuses (x + 24.15)
-        fins.append([(xl + 15.7, Y0), (xl + 15.7, POCKET_Y), (xr + 0.3, POCKET_Y)])   # - pocket
-        if abs(xm - L.CENTER_HOLE[0]) > 1:
-            fins.append([(xm, POCKET_Y), (xm, Y1)])                                   # between fuses
-        else:   # B / C: beside the centre screw tube, off the centre silk block (0.75 clear of B's tab)
-            xb = xl + 16.5
-            fins.append([(xl + 15.7, POCKET_Y), (xb, POCKET_Y + 0.8), (xb, Y1)])
+        # - pocket closed underneath, then two walls down to the bottom rail: every fuse
+        # runs in its own channel, so a dropped fuse screw stays there (Shawn 2026-12-26).
+        # Walls step 1 mm out past the fuse tabs.
+        fins.append([(xl + 15.7, Y0), (xl + 15.7, POCKET_Y), (xr + 0.3, POCKET_Y)])
+        fins.append([(xl + 15.7, POCKET_Y), (xl + 16.7, POCKET_Y + 1.0), (xl + 16.7, Y1)])
+        fins.append([(xr + 0.3, POCKET_Y), (xr - 0.7, POCKET_Y + 1.0), (xr - 0.7, Y1)])
     # left strip: A's output fin carries on down between J1/J2 and fuse A (1 mm in:
     # clear of the tab), cross fin between J2 and J1, end fin left of A-
     fins.append([(xa + 0.3, POCKET_Y), (xa - 0.7, POCKET_Y + 1.0), (xa - 0.7, Y1)])
@@ -103,11 +105,18 @@ def plan():
     fin = unary_union([LineString(f).buffer(T / 2, cap_style=2, join_style=2) for f in fins])
     # tall arcs round the corner screws (part of the rail outline near each corner)
     arcs = unary_union([Point(hx, hy).buffer(CORNER_R + T / 2 + 0.01, 64) for hx, hy in L.HOLES[:4]])
-    fin = unary_union([fin, rail.intersection(arcs)])
+    bottom = box(X0 - T, Y1 - T, X1 + T, Y1 + T).intersection(rail)            # bottom rail, full height:
+    fin = unary_union([fin, rail.intersection(arcs), bottom])                  # closes the fuse channels
     cx, cy = L.CENTER_HOLE
     tube = Point(cx, cy).buffer(CTR_R[1], 64)
-    fin = unary_union([fin, tube]).difference(Point(cx, cy).buffer(CTR_R[0], 64))
+    fin = unary_union([fin, tube]).difference(Point(cx, cy).buffer(CTR_R[0] + FIN_H / 2 * math.tan(math.radians(DRAFT)), 64))
     fin = fin.intersection(outline.buffer(T / 2, join_style=2))
+    # the same fins as simple pieces (one per straight run, square ends overlapping at
+    # the joints): a drafted extrusion of the whole network fails in the CAD kernel
+    pieces = [LineString([p, q]).buffer(T / 2, cap_style=3, join_style=2) for f in fins for p, q in zip(f, f[1:])]
+    pieces += list(getattr(rail.intersection(arcs), "geoms", [rail.intersection(arcs)]))
+    pieces += [bottom, tube.difference(Point(cx, cy).buffer(CTR_R[0] + FIN_H / 2 * math.tan(math.radians(DRAFT)), 64))]
+    pieces = [p.intersection(outline.buffer(T / 2, join_style=2)) for p in pieces]
     # stubs out to the two top perimeter holes (low)
     stubs = [LineString([(hx, hy), (hx, Y0)]).buffer(T / 2, cap_style=2) for hx, hy in L.FIRTREE_HOLES if hy < Y0]
     rail = unary_union([rail] + stubs)
@@ -132,22 +141,38 @@ def plan():
             rect(fx, fy, *fz)
     cx, cy = L.CENTER_HOLE
     cut.append(Point(cx, cy).buffer(CTR_R[0], 64))
-    cut.append(box(cx - 6.5, L.FUSE_TOP_Y + 3.0, cx + 8.5, L.FUSE_TOP_Y + 27.0))   # centre silk window
+    cut.append(box(cx - 6.0, L.FUSE_TOP_Y + 3.0, cx + 6.0, L.FUSE_TOP_Y + 27.0))   # centre silk window
     web = web.difference(unary_union(cut))
     bosses = [(hx, hy) for hx, hy in L.FIRTREE_HOLES
               if not unary_union([fin, rail]).buffer(-0.01).contains(Point(hx, hy).buffer(L.FIRTREE_D / 2 - 0.05))]
-    return fin, rail, rib, web, bosses
+    return fin, pieces, rail, rib, web, bosses
 
 
-def poly_solid(poly, z0, h):
-    """extrude a shapely polygon (with holes) from z0, in model axes"""
-    polys = [poly] if poly.geom_type == "Polygon" else list(poly.geoms)
+def poly_solid(poly, z0, h, draft=True):
+    """extrude a shapely polygon (with holes) from z0, in model axes, with DRAFT on every
+    side wall (material thins upward: the mould opens along z). The polygon is the
+    section at mid height, so a 2 mm wall stays 2 mm nominal. The kernel's drafted
+    prism is fussy about tiny edges, so the outline is cleaned harder on a retry."""
+    k = math.tan(math.radians(DRAFT)) if draft else 0.0
+    err = None
+    for o, tol in ((0.3, 0.02), (0.3, 0.1), (0.6, 0.25), (0.6, 0.5)):
+        try:
+            return _poly_solid(poly.buffer(-o, join_style=2).buffer(o, join_style=2).simplify(tol), z0, h, k)
+        except Exception as e:
+            err = e
+    raise err
+
+
+def _poly_solid(poly, z0, h, k):
+    base = poly.buffer(h / 2 * k, join_style=2, mitre_limit=10) if k else poly
+    polys = [base] if base.geom_type == "Polygon" else list(base.geoms)
     out = None
     for p in polys:
         ext = [(x, by(y)) for x, y in p.exterior.coords[:-1]]
-        s = cq.Workplane("XY").polyline(ext).close().extrude(h)
+        s = cq.Workplane("XY").polyline(ext).close().extrude(h, taper=DRAFT if k else 0)
         for r in p.interiors:
-            s = s.cut(cq.Workplane("XY").polyline([(x, by(y)) for x, y in r.coords[:-1]]).close().extrude(h))
+            s = s.cut(cq.Workplane("XY").polyline([(x, by(y)) for x, y in r.coords[:-1]]).close()
+                      .extrude(h, taper=-DRAFT if k else 0))
         s = s.translate((0, 0, z0))
         out = s if out is None else out.union(s)
     return out
@@ -157,7 +182,7 @@ def peg(x, y):
     """split snap peg under the board face (z < 0): shank through the 1.6 laminate,
     barb 0.35 proud per side below it, lead-in cone, split for spring"""
     t = L.BOARD_T
-    shank = cq.Workplane("XY").circle(PEG_D / 2).extrude(-(t + 0.15))
+    shank = cq.Workplane("XY").circle(PEG_D / 2).extrude(-(t + 0.15), taper=DRAFT)   # 3 deg, thins toward the barb
     barb = (cq.Workplane("XY").workplane(offset=-(t + 0.15)).circle(PEG_BARB / 2)
             .workplane(offset=-1.8).circle(2.2 / 2).loft())
     p = shank.union(barb)
@@ -166,18 +191,21 @@ def peg(x, y):
 
 
 def build():
-    fin, rail, rib, web, bosses = plan()
-    body = poly_solid(fin, 0, FIN_H).union(poly_solid(rail, 0, RAIL_H))
+    fin, pieces, rail, rib, web, bosses = plan()
+    body = poly_solid(rail, 0, RAIL_H)
+    for p in pieces:
+        for q in getattr(p, "geoms", [p]):
+            if q.area > 0.5:
+                body = body.union(poly_solid(q, 0, FIN_H))
     body = body.union(poly_solid(rib, 0, RIB_H)).union(poly_solid(web, 0, WEB_T))
     for hx, hy in bosses:
-        body = body.union(cq.Workplane("XY").circle(BOSS_R).extrude(BOSS_H).translate((hx, by(hy), 0)))
-    cx, cy = L.CENTER_HOLE
-    body = body.cut(cq.Workplane("XY").circle(CTR_R[0]).extrude(FIN_H + 2).translate((cx, by(cy), -1)))
-    # relief where a fin meets a fuse end tab: the tab edge closes the gap
+        body = body.union(poly_solid(Point(hx, hy).buffer(BOSS_R, 32), 0, BOSS_H))
+    # relief where a wall meets a fuse end tab (the bottom-right corner arc at D's bus tab):
+    # a pocket open to the top, drafted, so no undercut; the tab edge closes the gap
     for fx in L.FUSE_X:
         for fy in (L.FUSE_TOP_Y, L.FUSE_BOT_Y):
-            body = body.cut(cq.Workplane("XY").box(L.FUSE_TAB_W + 0.6, L.FUSE_L - L.FUSE_PITCH + 0.6, 2.2,
-                                                   centered=(True, True, False)).translate((fx, by(fy), 5.9)))
+            w, hh = L.FUSE_TAB_W + 0.6, L.FUSE_L - L.FUSE_PITCH + 0.6
+            body = body.cut(cq.Workplane("XY").rect(w, hh).extrude(FIN_H, taper=-DRAFT).translate((fx, by(fy), 5.9)))
     for hx, hy in L.FIRTREE_HOLES:
         body = body.union(peg(hx, hy))
     return body

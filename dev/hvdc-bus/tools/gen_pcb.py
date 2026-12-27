@@ -135,8 +135,8 @@ class Board:
         s.SetWidth(mm(0.1))
         self.b.Add(s)
         for i, (x, y) in enumerate(L.FIRTREE_HOLES):    # divider pegs: drilled, not routed
-            fp = pcbnew.FootprintLoad(LIB, "NPTH_FirTree_3mm")
-            fp.SetFPID(pcbnew.LIB_ID("HVDCBus", "NPTH_FirTree_3mm"))
+            fp = pcbnew.FootprintLoad(LIB, "PTH_DividerPeg_3mm")
+            fp.SetFPID(pcbnew.LIB_ID("HVDCBus", "PTH_DividerPeg_3mm"))
             fp.SetReference(f"FT{i+1}")
             fp.SetValue("FT")
             fp.SetPosition(V(x, y))
@@ -247,13 +247,13 @@ def build():
     bd.silk(L.IN_X - 9.0, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Main block in the middle of the board, between fuses B and C above the centre
     # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.
-    mx = L.CENTER_HOLE[0] + 1.0      # clear of the divider fin on the B side
+    mx = L.CENTER_HOLE[0]            # between the divider's B and C channel walls
     y0 = L.FUSE_TOP_Y + 4.5          # clear of the divider's centre screw tube
-    bd.silk(mx, y0, L.BOARD_NAME, 2.2)
+    bd.silk(mx, y0, L.BOARD_NAME, 1.8)
     bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3)
     add_logo(bd, mx, y0 + 8.0, 8.0)
     bd.silk(mx, y0 + 14.2, "DANGER", 1.4)
-    bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.4)
+    bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.15)
     bd.silk(mx, y0 + 18.2, "500 V DC", 1.4)
     bd.silk(mx, y0 + 20.0, "M5 2.5 N*m", 0.9, bold=False)
     bd.silk(mx, y0 + 21.4, "M4 2.8 N*m", 0.9, bold=False)
@@ -262,11 +262,66 @@ def build():
     return bd
 
 
+def _shp(ps):
+    """KiCad SHAPE_POLY_SET -> shapely (mm, board coordinates)"""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    out = []
+    for i in range(ps.OutlineCount()):
+        ring = lambda c: [(c.CPoint(k).x / 1e6, c.CPoint(k).y / 1e6) for k in range(c.PointCount())]
+        out.append(Polygon(ring(ps.Outline(i)), [ring(ps.Hole(i, j)) for j in range(ps.HoleCount(i))]))
+    return unary_union(out)
+
+
+def add_thermal_vias(b):
+    """Stitching / heat-transfer vias between the top and bottom copper of every pour,
+    per Shawn 2026-12-26: 0.3 mm drill on a 3 mm grid (0.6 pad, tented). A via goes
+    where both layers' fill of its net cover it with VIA_EDGE to spare and it keeps
+    VIA_PAD_CLR from every pad. Returns the count per net."""
+    from shapely.geometry import Point, box
+    from shapely.ops import unary_union
+    pads = unary_union([box(*(v / 1e6 for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
+                        for fp in b.GetFootprints() for p in fp.Pads() for bb in [p.GetBoundingBox()]])
+    pads = pads.buffer(L.VIA_PAD_CLR)
+    count = {}
+    nets = {}
+    for z in b.Zones():
+        if z.GetIsRuleArea():
+            continue
+        n = z.GetNetname()
+        e = nets.setdefault(n, [z.GetNetCode(), {F: [], B: []}])
+        for lay in (F, B):
+            if z.IsOnLayer(lay):
+                e[1][lay].append(_shp(z.GetFilledPolysList(lay)))
+    r = L.VIA_PAD / 2 + L.VIA_EDGE
+    for n, (code, lay) in nets.items():
+        both_ = unary_union(lay[F]).intersection(unary_union(lay[B]))
+        ok = both_.buffer(-r).difference(pads)
+        x0, y0, x1, y1 = ok.bounds if not ok.is_empty else (0, 0, -1, -1)
+        g = L.VIA_PITCH
+        i0, j0 = int(x0 // g), int(y0 // g)
+        for i in range(i0, int(x1 // g) + 2):
+            for j in range(j0, int(y1 // g) + 2):
+                x, y = i * g + g / 2, j * g + g / 2
+                if ok.contains(Point(x, y)):
+                    v = pcbnew.PCB_VIA(b)
+                    v.SetPosition(V(x, y))
+                    v.SetDrill(mm(L.VIA_DRILL))
+                    v.SetWidth(mm(L.VIA_PAD))
+                    v.SetNetCode(code)
+                    b.Add(v)
+                    count[n] = count.get(n, 0) + 1
+    return count
+
+
 def main():
     bd = build()
     pcbnew.SaveBoard(OUT, bd.b)
     b = pcbnew.LoadBoard(OUT)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    nv = add_thermal_vias(b)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    print("thermal vias:", sum(nv.values()), nv)
     b.GetDesignSettings().SetAuxOrigin(V(0, L.BOARD_H))
     pcbnew.SaveBoard(OUT, b)
     with open(os.path.join(KDIR, "fp-lib-table"), "w") as fh:

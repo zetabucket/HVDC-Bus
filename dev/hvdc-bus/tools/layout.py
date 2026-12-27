@@ -165,6 +165,13 @@ BOARD_NAME = "HVBussy"
 BOARD_REV = "SAMPLE A"
 LOGO_MM = 9.0                        # sad fumo logo size
 CU_FILLET = 2.0                      # copper pour corner fillet radius
+# Heat-transfer vias between the top and bottom pours (Shawn 2026-12-26): 0.3 drill on
+# a 3 mm grid, 0.6 pad (0.15 ring, JLC minimum), tented both sides.
+VIA_DRILL = 0.3
+VIA_PAD = 0.6
+VIA_PITCH = 3.0
+VIA_EDGE = 0.3           # via pad edge to the fill edge
+VIA_PAD_CLR = 0.5        # via pad edge to any pad
 
 # ---------------------------------------------------------------- divider slots
 # Routed slots (Edge.Cuts) for press-fit dielectric divider covers, per Shawn
@@ -177,6 +184,9 @@ SLOT_L = 10.0
 SLOT_CLR = 1.5
 PSLOT_IN = 3.5                       # perimeter slot centre from the board edge (2 mm web)
 PSLOT_A0 = HOLE_INSET + WASHER_D / 2 + 1.0   # perimeter slot starts just past the corner washer
+
+DIV_RAIL_X0 = 5.6        # divider edge rail centrelines (gen_divider.py): left, inboard of the HV IN labels
+DIV_RAIL_Y0 = 12.0       # top, just above the output terminals
 
 def _slots():
     s = []   # (cx, cy, vertical)
@@ -195,14 +205,19 @@ def _slots():
     # between the HV+ (J1) and HV- (J2) input terminals, across the gap between
     # the HV- strip and the HV+ bus notch (per Shawn 2026-12-26)
     s.append((IN_X, (NEG_BAND_Y1 + BUS_TOP) / 2, False))
-    # perimeter, both edges beside every corner screw
+    # perimeter: right under the divider's edge rail (per Shawn 2026-12-26: no slim arms
+    # out to a peg). Top: on the rail, at the A output fin and the end fin right of D+.
+    # Left: on the rail, between A- and J2, and on the J2 / J1 cross wall line.
+    # Bottom and right: on the rail beside the corner screws.
     a = PSLOT_A0 + SLOT_L / 2
+    s.append((CH_X[0] + 0.3, DIV_RAIL_Y0, False))
+    s.append((CH_X[-1] + 15.7, DIV_RAIL_Y0, False))
     for cx in (a, BOARD_W - a):
-        for cy in (PSLOT_IN, BOARD_H - PSLOT_IN):
-            s.append((cx, cy, False))
-    for cx in (PSLOT_IN, BOARD_W - PSLOT_IN):
-        for cy in (a, BOARD_H - a):
-            s.append((cx, cy, True))
+        s.append((cx, BOARD_H - PSLOT_IN, False))
+    s.append((DIV_RAIL_X0, 36.5, True))
+    s.append((DIV_RAIL_X0, (NEG_BAND_Y1 + BUS_TOP) / 2, True))
+    for cy in (a, BOARD_H - a):
+        s.append((BOARD_W - PSLOT_IN, cy, True))
     return s
 
 SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long each
@@ -211,6 +226,13 @@ SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long eac
 # the divider's centre, in place of a routed slot (cheaper: drilled, not milled;
 # Shawn 2026-12-26).
 FIRTREE_D = 3.0
+# The divider holes are plated (finished 3.0) but tied to no net, per Shawn 2026-12-26:
+# the copper barrel and HASL ring give the snap-peg barbs a hard seat that does not
+# creep the way bare laminate does. Each ring is a floating conductor; where one sits
+# in the gap between two nets, creepage is counted across it as two insulating legs
+# (IEC 60664-1 sec. 6.2: each leg >= X = 1.0 mm at pollution degree 2), here
+# SLOT_CLR + SLOT_CLR = 3.0 >= HV_CLR.
+FIRTREE_PAD = 3.5         # ring 0.25 wide (JLC min annular ring 0.15-0.25)
 FIRTREE_HOLES = [(cx, cy) for cx, cy, v in SLOTS]
 assert BOARD_H >= BUS_Y1 + SLOT_CLR + PSLOT_IN + SLOT_W / 2, "bottom slots hit the bus pads"
 assert abs(BOARD_H - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
