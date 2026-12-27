@@ -1,0 +1,192 @@
+"""Single source of truth for the HVDC-Bus floorplan.
+
+Millimetres, board coordinates: origin at the top-left board corner, +x right,
++y down (KiCad convention). Every other script imports this file.
+
+Floorplan (top view):
+  - HV input (M5 terminals, HV+ and HV-) on the left edge.
+  - Four fused outputs A, B, C, D along the top edge, left to right.
+  - Each output: ISO bolt-down fuse standing on two M4 PCB terminals, running
+    vertically from the HV+ bus (bottom band) up to the output pads.
+  - Five mounting screws: four corners and one in the board centre.
+"""
+import math
+
+# ---------------------------------------------------------------- isolation
+# Design voltage 500 V DC (pack max 454 V) between HV+ and HV-, and from either
+# to chassis (per Shawn, 2026-12-26; v0.1 was laid out for 1000 V).
+# IPC-2221B table 6-1, B2 (external, uncoated, sea level) 301-500 V: 2.5 mm.
+# IEC 60664-1 table F.4, printed wiring material, pollution degree 2, 500 V:
+# 2.5 mm creepage for basic insulation. 2.5 mm is used wherever copper of two
+# nets meets on one layer, and from copper to any screw washer (chassis).
+HV_CLR = 2.5
+EDGE_CLR = 2.5           # copper to board edge (enclosure wall assumed metal: see README)
+
+CU_LAYERS = 2            # 2 layers, 2 oz (70 um) each
+BOARD_T = 1.6
+
+# --------------------------------------------------------------- terminals
+# M5 terminal (inputs J1/J2 and every + output): SAMZO 91165401D5 (LCSC C54451086).
+# Brass H62, tin plated, SPCC thread gasket. Body 11.1 x 9.2, 6.5 above the board
+# (4.0 pins), chosen 2026-12-26 to match the ST-303's 6.2 body height (was
+# 9118535TD5 at 8.5). Four legs 1.0 thick x 1.6 wide; maker layout: dia 2.5
+# holes, 10.1 apart (x) and 5.0 apart (y). 60 A overload, screw torque 2.5 N*m.
+# Datasheet: lcsc.com/datasheet/C54451086.pdf (drawing 91165-P025 rev A1)
+M5_BODY = (11.1, 9.2)
+M5_H = 6.5
+M5_LEG_DX = 10.1
+M5_LEG_DY = 5.0
+M5_LEG = (1.0, 1.6)      # leg section, x by y
+M5_SLOT = (2.5, 2.5)     # maker's round dia 2.5 hole (leg diagonal 1.9)
+M5_PAD = (3.8, 4.0)
+
+# Fuse terminal: STEIPU ST-303-43H2 (LCSC C48687438). M4 PCB terminal, brass,
+# matte tin over nickel, 60 A, screw torque 2.8 N*m. Body 10.5 x 8.0, 6.2 above
+# the board (10.2 overall with the 4.0 legs).
+# Four legs 1.0 thick x 1.6 wide, 9.5 apart across (x) and 6.4 apart along (y).
+# Datasheet: lcsc.com/datasheet/C48687438.pdf (ST-303, 2022-10-20)
+M4_BODY = (10.5, 8.0)
+M4_H = 6.2
+M4_LEG_DX = 9.5
+M4_LEG_DY = 6.4
+M4_LEG = (1.0, 1.6)
+M4_SLOT = (1.5, 2.3)
+M4_PAD = (3.0, 3.8)
+
+# ---------------------------------------------------------------- ISO fuse
+# Littelfuse 10EV0xx.ZXPISO (bolt-down ISO, 500 V DC, 10-50 A). Datasheet
+# outline: 64.0 overall, mounting holes 53.5 +/-0.5 apart, hole 5.3, body
+# 37.9 long x 10.31 dia. (Values read from the 10EV+ datasheet text; check
+# against the outline drawing before ordering.)
+# Mersen MEV55C-S (DS-DCMEV5055-05-0225-EN p.15): slotted tabs 10.0 wide x 0.8
+# thick, 4.6 slots, slot centres anywhere from 49.9 to 54.1 apart, 64.0 overall,
+# body dia 10.3 sitting 2.9 above the tab plane, 14.1 tall; 8-32 or M4 at 4.7 N*m.
+# Littelfuse needs 53.0-54.0 and Mersen 49.9-54.1, so 53.0 suits both.
+# Screw pitch is set to 53.0 per Shawn (2026-12-26) so one footprint takes both the
+# Mersen and the Littelfuse ISO fuses; 53.0 is inside Littelfuse's 53.5 +/-0.5.
+FUSE_PITCH = 53.0
+FUSE_L = 64.0
+FUSE_BODY = (37.9, 10.31)
+FUSE_TAB_W = 13.5
+
+# ---------------------------------------------------------------- outputs
+# Each output is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead
+# header: + on the M5 terminal (SAMZO 91165401D5), - on the M4 terminal (STEIPU
+# ST-303-43H2). The different screw sizes are the poka-yoke against swapping
+# polarity. Spacing: M5 pads reach 6.65 from centre, M4 pads 6.25, plus the HV
+# clearance; 0.6 margin on top.
+OUT_PITCH = round(M5_LEG_DX / 2 + M5_PAD[0] / 2 + M4_LEG_DX / 2 + M4_PAD[0] / 2 + HV_CLR + 0.6, 1)
+OUT_Y = 12.0             # output terminal row
+
+# ---------------------------------------------------------------- holes
+HOLE_D = 4.3             # M4 clearance, non-plated
+WASHER_D = 9.0           # M4 DIN 125 washer
+HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (7.0)
+HOLE_INSET = 6.0
+
+# ---------------------------------------------------------------- floorplan
+CH_NAMES = ["A", "B", "C", "D"]
+CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
+CH_X0 = 20.0             # channel A centre: A- pads clear the top-left perimeter slot by 1.5
+CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
+# Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
+# ("move fuses to the right to get away from the - terminal"): the output-side
+# fuse terminal is then 16 mm from the - terminal and the OUT pour runs straight.
+FUSE_DX = OUT_PITCH / 2
+FUSE_X = [x + FUSE_DX for x in CH_X]
+# Right edge: channel D's bus-side fuse pads keep HOLE_KEEP_R from the corner screw.
+_px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
+_dy = 0.9                                                  # pad bottom to screw centre, y
+BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2
+BOARD_H = 101.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
+CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
+HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
+         (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
+         CENTER_HOLE]
+
+# Copper topology (per Shawn 2026-12-26): HV+ and HV- copper never overlap in plan,
+# on either layer, so no + / - pair is separated only by the 1.6 mm laminate. Each
+# net is poured identically on both layers (the board is a stack of two identical
+# planar layouts):
+#   HV- : a band along the top edge above the output terminals, a tooth down onto
+#         every - (M4) output terminal, and a strip down the left edge to J2.
+#   OUT : per channel, an L from the output-side fuse terminal up to the + (M5)
+#         output terminal, which sits to the RIGHT of that channel's - terminal.
+#   HV+ : a band along the bottom edge from J1 through every bus-side fuse terminal.
+OUT_ROT = 90                         # output terminals turned 90 deg: legs run along y, so a
+                                     # divider slot fits between neighbouring terminals
+OUT_HX = {"M5": M5_LEG_DY / 2 + M5_PAD[1] / 2, "M4": M4_LEG_DY / 2 + M4_PAD[1] / 2}   # 4.5 / 5.1
+OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.65 / 6.25
+OUT_Y = 22.0                         # output terminal row (overrides the value above)
+OUT_Y0 = OUT_Y - OUT_HY["M5"]        # OUT top edge, at the top of the + M5 pads
+NEG_BAND_Y1 = OUT_Y0 - HV_CLR        # HV- top band bottom edge (band is 10.35 mm wide)
+NEG_TOOTH_Y1 = OUT_Y + OUT_HY["M4"] + 0.15   # HV- tooth bottom edge (covers the M4 pads)
+NEG_TOOTH = (-13.3, -2.7)            # tooth x span relative to the channel centre (M4 pads -13.1..-2.9)
+NEG_STRIP_X1 = 12.0                  # HV- left strip right edge (J2 pads end at 11.5)
+
+FUSE_TOP_Y = 36.5                    # output-side terminal centre: clears the tooth by 2.5
+FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre (89.0)
+OUT_LOW = (1.5, 14.5)                # OUT lower part x span (covers the output-side fuse terminal pads)
+OUT_UP = (3.3, 12.7)                 # OUT upper part x span (covers the + M5 pads 3.5..12.5)
+OUT_SPLIT = NEG_TOOTH_Y1 + 2.5       # where the L widens to the lower part
+OUT_Y1 = FUSE_TOP_Y + 7.0            # OUT bottom edge
+
+BUS_Y0 = 74.0                        # HV+ bus band top edge (both layers)
+
+IN_X = 7.0                           # J1/J2 turned 90 deg: pads span +-4.5 in x
+IN_ROT = 90
+IN_POS_Y = 71.5                      # HV+ input terminal centre: pads clear the left perimeter slot
+IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
+NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
+BUS_JY = IN_POS_Y - 8.5              # HV+ bus notch top, just above J1's pads
+BUS_X1 = FUSE_X[-1] + 7.5              # HV+ bus ends just past channel D's bus terminal
+NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
+CU_FILLET = 2.0                      # copper pour corner fillet radius
+
+# ---------------------------------------------------------------- divider slots
+# Routed slots (Edge.Cuts) for press-fit dielectric divider covers, per Shawn
+# 2026-12-26: 3 mm wide x 10 mm long. Copper keeps SLOT_CLR from a slot edge (the
+# board's copper-to-edge rule); the outer edge keeps EDGE_CLR by drawing the pours
+# inset. A slot is not a conductor, and the divider only lengthens creepage, so
+# the net-to-net 2.5 mm is unchanged.
+SLOT_W = 3.0
+SLOT_L = 10.0
+SLOT_CLR = 1.5
+PSLOT_IN = 3.5                       # perimeter slot centre from the board edge (2 mm web)
+PSLOT_A0 = HOLE_INSET + WASHER_D / 2 + 1.0   # perimeter slot starts just past the corner washer
+
+def _slots():
+    s = []   # (cx, cy, vertical)
+    # between every pair of neighbouring output terminals (- / + inside a channel,
+    # + / - between channels): centred in the gap between their pads
+    xs = []
+    for x in CH_X:
+        xs += [(x - OUT_PITCH / 2, "M4"), (x + OUT_PITCH / 2, "M5")]
+    for (xa, ta), (xb, tb) in zip(xs, xs[1:]):
+        s.append(((xa + OUT_HX[ta] + xb - OUT_HX[tb]) / 2, OUT_Y, True))
+    # between neighbouring fuses, at mid fuse
+    for xa, xb in zip(FUSE_X, FUSE_X[1:]):
+        s.append(((xa + xb) / 2, (FUSE_TOP_Y + FUSE_BOT_Y) / 2, True))
+    # between the HV+ (J1) and HV- (J2) input terminals, across the gap between
+    # the HV- strip and the HV+ bus notch (per Shawn 2026-12-26)
+    s.append((IN_X, (NEG_STRIP_Y1 + BUS_JY) / 2, False))
+    # perimeter, both edges beside every corner screw
+    a = PSLOT_A0 + SLOT_L / 2
+    for cx in (a, BOARD_W - a):
+        for cy in (PSLOT_IN, BOARD_H - PSLOT_IN):
+            s.append((cx, cy, False))
+    for cx in (PSLOT_IN, BOARD_W - PSLOT_IN):
+        for cy in (a, BOARD_H - a):
+            s.append((cx, cy, True))
+    return s
+
+SLOTS = _slots()
+
+def summary():
+    return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,
+            "fuse_y": (FUSE_TOP_Y, FUSE_BOT_Y), "center_hole": CENTER_HOLE}
+
+
+if __name__ == "__main__":
+    for k, v in summary().items():
+        print(f"{k:12s} {v}")

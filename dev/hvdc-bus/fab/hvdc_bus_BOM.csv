@@ -1,0 +1,7 @@
+Qty,References,MPN / description,Footprint
+6,J1 J2 J3 J5 J7 J9,SAMZO 91165401D5,SAMZO_91165401D5_M5
+12,XT1 XT2 J4 XT3 XT4 J6 XT5 XT6 J8 XT7 XT8 J10,STEIPU ST-303-43H2,STEIPU_ST-303_M4
+2,F1 F2,"Littelfuse 10EV020.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53
+1,F3,"Littelfuse 10EV030.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53
+1,F4,"Littelfuse 10EV040.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53
+5,H1 H2 H3 H4 H5,-,MountingHole_M4_HV

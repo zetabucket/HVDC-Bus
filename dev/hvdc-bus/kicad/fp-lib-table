@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "HVDCBus")(type "KiCad")(uri "${KIPRJMOD}/HVDCBus.pretty")(options "")(descr "HVDC-Bus parts"))
+)
