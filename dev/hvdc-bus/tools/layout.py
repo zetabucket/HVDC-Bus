@@ -202,10 +202,10 @@ def _slots():
 
 SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long each
 
-# Each divider is held by one drilled 3.3 mm NPTH hole (M3 Plastite screw) at
+# Each divider is held by one drilled 3 mm NPTH hole for a fir-tree (push-in) peg at
 # the divider's centre, in place of a routed slot (cheaper: drilled, not milled;
 # Shawn 2026-12-26).
-FIRTREE_D = 3.3                      # M3 Plastite (thread-forming) screw clearance, Shawn 2026-12-26
+FIRTREE_D = 3.0
 # HV+ is one big pour (per Shawn 2026-12-26: "make that copper big for a 120A
 # ampacity"): from below the HV- strip and the centre screw keep-out down to the
 # bottom edge, J1 to channel D. IPC-2221 needs ~28 mm of 2 x 2 oz for 120 A at a
