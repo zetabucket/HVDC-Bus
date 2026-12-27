@@ -15,9 +15,10 @@ Do not hand-edit `dev/hvdc-bus/kicad/hvdc_bus.kicad_pcb`: change the scripts in 
 |---|---|
 | `layout.py` | All dimensions, positions and clearances (single source of truth) |
 | `netlist.py` | Parts, nets, MPNs, LCSC numbers, per-channel fuse choice |
+| `gen_3d.py` | STEP models in `kicad/HVDCBus.3dshapes` (cadquery) |
 | `gen_footprints.py` | Custom footprints in `kicad/HVDCBus.pretty` |
 | `gen_pcb.py` | Places parts, pours zones, silk; runs DRC to `kicad/drc_report.txt` |
-| `gen_outputs.py` | Gerbers and drill, JLC BOM and CPL (`fab/JLCPCB_upload/`), PNG previews (`docs/`) |
+| `gen_outputs.py` | Gerbers and drill, JLC BOM and CPL (`fab/JLCPCB_upload/`), PNG previews and KiCad 3D renders `docs/hvdc_bus_3d_*.png` (kicad-cli 9+ `pcb render`, or the kicad/kicad:9.0 Docker image) |
 | `gen_viewer.py` | Interactive 3D preview `docs/hvdc_bus_3d.html` (template `viewer_template.html`, silk via `svg_mask.js`) |
 
 Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm between nets and from copper to any screw washer (500 V design, `layout.HV_CLR`).
@@ -25,3 +26,5 @@ Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm betw
 ## Conventions
 - Work on a feature branch and open a PR to `main`.
 - Shawn often has KiCad open, so tell him to close without saving and reopen after file updates.
+
+- Show Shawn KiCad 3D renders (`docs/hvdc_bus_3d_*.png`), not the three.js viewer (his request 2026-12-26).

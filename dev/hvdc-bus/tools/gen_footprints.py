@@ -42,8 +42,14 @@ def head(name, descr, attr="through_hole"):
 
 
 def save(name, body):
+    if name in MODELS:      # STEP from gen_3d.py, kept beside the footprint library
+        body += (f'  (model "${{KIPRJMOD}}/HVDCBus.3dshapes/{name}.step"\n'
+                 '    (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))\n')
     with open(os.path.join(OUT, name + ".kicad_mod"), "w") as fh:
         fh.write(body + ")\n")
+
+
+MODELS = {"SAMZO_91165401D5_M5", "STEIPU_ST-303_M4", "ISO_Fuse_53"}
 
 
 def four_leg(name, descr, dx, dy, slot, pad, body, h_note):
@@ -67,8 +73,8 @@ def four_leg(name, descr, dx, dy, slot, pad, body, h_note):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    save("SAMZO_9118535TD5_M5", four_leg(
-        "SAMZO_9118535TD5_M5", "SAMZO 9118535TD5 M5 PCB terminal, 11.3x9.0, LCSC C47121895",
+    save("SAMZO_91165401D5_M5", four_leg(
+        "SAMZO_91165401D5_M5", "SAMZO 91165401D5 M5 PCB terminal, 11.1x9.2, LCSC C54451086",
         L.M5_LEG_DX, L.M5_LEG_DY, L.M5_SLOT, L.M5_PAD, L.M5_BODY, "M5"))
     save("STEIPU_ST-303_M4", four_leg(
         "STEIPU_ST-303_M4", "STEIPU ST-303-43H2 M4 PCB terminal, 10.5x8.0, LCSC C48687438",

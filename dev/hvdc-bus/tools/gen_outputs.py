@@ -92,7 +92,38 @@ def renders():
     print("renders ->", DOCS)
 
 
+VIEWS = {"3d_iso": "-50,0,25", "3d_top": "0,0,0", "3d_bottom": "0,180,0"}
+
+
+def renders_3d():
+    """KiCad 3D renders (raytraced) -> docs/hvdc_bus_3d_*.png. Needs kicad-cli 9+
+    ('pcb render'); falls back to the kicad/kicad:9.0 Docker image when the local
+    kicad-cli is older (this cloud box has KiCad 7)."""
+    local = subprocess.run(["kicad-cli", "pcb", "render", "--help"], capture_output=True).returncode == 0
+    kdir = os.path.dirname(PCB)
+    tmp = None
+    if not local:
+        if not shutil.which("docker"):
+            print("3d renders skipped: needs kicad-cli 9+ or docker")
+            return
+        tmp = "/tmp/_hvdc_render"
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(kdir, tmp)
+        os.chmod(tmp, 0o777)
+    for name, rot in VIEWS.items():
+        args = ["pcb", "render", "--quality", "high", "--perspective", "--rotate", rot, "--zoom", "0.9",
+                "-w", "1600", "-h", "1100", "--background", "opaque"]
+        if local:
+            run("kicad-cli", *args, "-o", os.path.join(DOCS, f"hvdc_bus_{name}.png"), PCB)
+        else:
+            run("docker", "run", "--rm", "-v", f"{tmp}:/w", "-w", "/w", "kicad/kicad:9.0", "kicad-cli", *args,
+                "-o", f"/w/{name}.png", os.path.basename(PCB))
+            shutil.copy(os.path.join(tmp, f"{name}.png"), os.path.join(DOCS, f"hvdc_bus_{name}.png"))
+    print("3d renders ->", DOCS)
+
+
 if __name__ == "__main__":
     gerbers()
     jlc()
     renders()
+    renders_3d()

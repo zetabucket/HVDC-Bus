@@ -15,4 +15,6 @@
   (fp_rect (start -6.75 -5.6) (end 6.75 5.6) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
   (fp_text user "M4" (at 0 0) (layer "F.Fab")
     (effects (font (size 0.8 0.8) (thickness 0.12))))
+  (model "${KIPRJMOD}/HVDCBus.3dshapes/STEIPU_ST-303_M4.step"
+    (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

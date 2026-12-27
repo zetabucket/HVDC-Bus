@@ -207,7 +207,7 @@ def build():
     # Label block in the top-right corner, over the HV- band, left of the corner screw.
     lx = W - L.HOLE_INSET - L.HOLE_KEEP_R - 23.0
     bd.silk(lx, 7.4, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
-    bd.silk(lx, 10.4, "HVDC-BUS v0.1   M5 / M4 screws 2.8 N*m", 1.1, bold=False)
+    bd.silk(lx, 10.4, "HVDC-BUS v0.1   M5 2.5 N*m / M4 2.8 N*m", 1.1, bold=False)
     bd.silk(W / 2, L.CENTER_HOLE[1] + 19.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
     bd.silk(W / 2, L.CENTER_HOLE[1] + 22.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd

@@ -14,8 +14,8 @@ and HV- input, four individually fused outputs, nothing active.
 | Item | Choice |
 |---|---|
 | Board | 139 x 101.5 mm, 2 layers, 2 oz, 1.6 mm FR4 |
-| Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
-| Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
+| Input (left edge) | J1 HV+ and J2 HV-: SAMZO 91165401D5 M5 PCB terminals (LCSC C54451086), 60 A, 2.5 N*m, 6.5 mm above the board |
+| Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 91165401D5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2, 6.2 mm above the board, so the M4 and M5 tops are level within 0.3 mm) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
 | Mounting | Five M4 screws: four corners and the board centre. Every hole has a 7.0 mm copper-free radius on both layers (9 mm washer + 2.5 mm) |
 
@@ -46,21 +46,22 @@ Every net is poured identically on both layers, and HV+ and HV- copper never ove
 ## Bring-up
 1. Visually check the solder fillets on all eight fuse-terminal legs and both input terminals.
 2. Hipot each net pair (HV+ to HV-, each output to HV-, every net to the mounting screws), with no fuses fitted. A typical level for a 450 V system is 1.5 to 2 kV DC for 60 s, leakage under 1 mA, with no breakdown.
-3. Torque the fuse screws (M4, 2.8 N*m) and the input terminals (M5, 2.8 N*m).
+3. Torque the fuse screws (M4, 2.8 N*m) and the input and + output terminals (M5, 2.5 N*m).
 
 ## Building
 Needs KiCad 7+ (`pcbnew` Python module and `kicad-cli`); the PNG previews need node and playwright.
 ```
 cd dev/hvdc-bus/tools
+python3 gen_3d.py       # STEP models (cadquery), only when a part changes
 python3 gen_footprints.py
 python3 gen_pcb.py      # must print 0 / 0 / 0 for violations, unconnected and footprint errors
-python3 gen_outputs.py  # fab/gerbers, fab/JLCPCB_upload (zip, BOM, CPL), docs/*.png
-python3 gen_viewer.py   # docs/hvdc_bus_3d.html: interactive 3D preview (three.js)
+python3 gen_outputs.py  # fab/gerbers, fab/JLCPCB_upload (zip, BOM, CPL), docs/*.png incl. KiCad 3D renders
+python3 gen_viewer.py   # optional: docs/hvdc_bus_3d.html, three.js preview
 ```
 JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz outer copper. The CPL origin is the board's bottom-left corner. The fuses are hand-fit and not in the JLC BOM.
 
 ## Sources
-- SAMZO 9118535TD5 drawing: lcsc.com/datasheet/C47121895.pdf
+- SAMZO 91165401D5 drawing: lcsc.com/datasheet/C54451086.pdf (91165-P025)
 - STEIPU ST-303 drawing: lcsc.com/datasheet/C48687438.pdf
 - Littelfuse 10EV+ datasheet (ZXPISO outline values)
 - TE 2103124 customer drawing (HVA 280 2P header assembly with HVIL)

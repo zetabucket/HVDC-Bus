@@ -10,4 +10,6 @@
   (fp_rect (start -6.75 -58.5) (end 6.75 5.5) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
   (fp_circle (center 0 0) (end 2.65 0) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
   (fp_circle (center 0 -53) (end 2.65 -53) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+  (model "${KIPRJMOD}/HVDCBus.3dshapes/ISO_Fuse_53.step"
+    (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

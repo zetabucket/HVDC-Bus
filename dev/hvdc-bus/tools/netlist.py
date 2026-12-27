@@ -14,10 +14,10 @@ CHANNELS = {
 
 def components():
     c = []
-    c.append(dict(ref="J1", value="HV+ IN", footprint=f"{LIB}:SAMZO_9118535TD5_M5",
-                  mpn="SAMZO 9118535TD5", lcsc="C47121895", pins={str(i): "HV_P" for i in range(1, 5)}))
-    c.append(dict(ref="J2", value="HV- IN", footprint=f"{LIB}:SAMZO_9118535TD5_M5",
-                  mpn="SAMZO 9118535TD5", lcsc="C47121895", pins={str(i): "HV_N" for i in range(1, 5)}))
+    c.append(dict(ref="J1", value="HV+ IN", footprint=f"{LIB}:SAMZO_91165401D5_M5",
+                  mpn="SAMZO 91165401D5", lcsc="C54451086", pins={str(i): "HV_P" for i in range(1, 5)}))
+    c.append(dict(ref="J2", value="HV- IN", footprint=f"{LIB}:SAMZO_91165401D5_M5",
+                  mpn="SAMZO 91165401D5", lcsc="C54451086", pins={str(i): "HV_N" for i in range(1, 5)}))
     for i, ch in enumerate(L.CH_NAMES):
         out = f"OUT_{ch}"
         name, duty, fuse = CHANNELS[ch]
@@ -27,8 +27,8 @@ def components():
                       mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): out for k in range(1, 5)}))
         c.append(dict(ref=f"F{i+1}", value=fuse, footprint=f"{LIB}:ISO_Fuse_53",
                       mpn=f"Littelfuse {fuse} (hand-fit, M4 screws)", lcsc="", pins={}, fitted=False))
-        c.append(dict(ref=f"J{2*i+3}", value=f"{ch}+ {name}", footprint=f"{LIB}:SAMZO_9118535TD5_M5",
-                      mpn="SAMZO 9118535TD5", lcsc="C47121895", pins={str(k): out for k in range(1, 5)}))
+        c.append(dict(ref=f"J{2*i+3}", value=f"{ch}+ {name}", footprint=f"{LIB}:SAMZO_91165401D5_M5",
+                      mpn="SAMZO 91165401D5", lcsc="C54451086", pins={str(k): out for k in range(1, 5)}))
         c.append(dict(ref=f"J{2*i+4}", value=f"{ch}- return", footprint=f"{LIB}:STEIPU_ST-303_M4",
                       mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): "HV_N" for k in range(1, 5)}))
     for i in range(len(L.HOLES)):

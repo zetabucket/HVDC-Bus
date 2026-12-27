@@ -25,27 +25,27 @@ CU_LAYERS = 2            # 2 layers, 2 oz (70 um) each
 BOARD_T = 1.6
 
 # --------------------------------------------------------------- terminals
-# Input: SAMZO 9118535TD5 (LCSC C47121895). M5 PCB solder terminal, T2 copper,
-# tin plated. Body 11.3 x 9.0, 8.5 above the board (12.0 incl. 3.5 pins).
-# Four legs 1.2 thick x 1.7 wide; maker layout: legs 10.1 apart (x) and 5.0
-# apart (y). 120 A overload rating, screw torque 2.8 N*m.
-# Datasheet: lcsc.com/datasheet/C47121895.pdf (drawing 911C-P097 rev A1)
-M5_BODY = (11.3, 9.0)
-M5_H = 8.5
+# M5 terminal (inputs J1/J2 and every + output): SAMZO 91165401D5 (LCSC C54451086).
+# Brass H62, tin plated, SPCC thread gasket. Body 11.1 x 9.2, 6.5 above the board
+# (4.0 pins), chosen 2026-12-26 to match the ST-303's 6.2 body height (was
+# 9118535TD5 at 8.5). Four legs 1.0 thick x 1.6 wide; maker layout: dia 2.5
+# holes, 10.1 apart (x) and 5.0 apart (y). 60 A overload, screw torque 2.5 N*m.
+# Datasheet: lcsc.com/datasheet/C54451086.pdf (drawing 91165-P025 rev A1)
+M5_BODY = (11.1, 9.2)
+M5_H = 6.5
 M5_LEG_DX = 10.1
 M5_LEG_DY = 5.0
-M5_LEG = (1.2, 1.7)      # leg section, x by y
-# A 1.2 x 1.7 tab only clears a round-ended plated slot 1.7 wide if the slot is
-# >= 2.3 long (corner check); 2.5 leaves margin for JLC's +/-0.15 slot tolerance.
-M5_SLOT = (1.7, 2.5)
-M5_PAD = (3.2, 4.0)
+M5_LEG = (1.0, 1.6)      # leg section, x by y
+M5_SLOT = (2.5, 2.5)     # maker's round dia 2.5 hole (leg diagonal 1.9)
+M5_PAD = (3.8, 4.0)
 
 # Fuse terminal: STEIPU ST-303-43H2 (LCSC C48687438). M4 PCB terminal, brass,
-# matte tin over nickel, 60 A, screw torque 2.8 N*m. Body 10.5 x 8.0, 10.2 tall.
+# matte tin over nickel, 60 A, screw torque 2.8 N*m. Body 10.5 x 8.0, 6.2 above
+# the board (10.2 overall with the 4.0 legs).
 # Four legs 1.0 thick x 1.6 wide, 9.5 apart across (x) and 6.4 apart along (y).
 # Datasheet: lcsc.com/datasheet/C48687438.pdf (ST-303, 2022-10-20)
 M4_BODY = (10.5, 8.0)
-M4_H = 10.2
+M4_H = 6.2
 M4_LEG_DX = 9.5
 M4_LEG_DY = 6.4
 M4_LEG = (1.0, 1.6)
@@ -70,7 +70,7 @@ FUSE_TAB_W = 13.5
 
 # ---------------------------------------------------------------- outputs
 # Each output is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead
-# header: + on the M5 terminal (SAMZO 9118535TD5), - on the M4 terminal (STEIPU
+# header: + on the M5 terminal (SAMZO 91165401D5), - on the M4 terminal (STEIPU
 # ST-303-43H2). The different screw sizes are the poka-yoke against swapping
 # polarity. Spacing: M5 pads reach 6.65 from centre, M4 pads 6.25, plus the HV
 # clearance; 0.6 margin on top.
