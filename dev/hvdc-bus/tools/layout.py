@@ -10,6 +10,7 @@ Floorplan (top view):
     vertically from the HV+ bus (bottom band) up to the output pads.
   - Five mounting screws: four corners and one in the board centre.
 """
+import math
 
 # ---------------------------------------------------------------- isolation
 # Design voltage 500 V DC (pack max 454 V) between HV+ and HV-, and from either
@@ -86,11 +87,17 @@ HOLE_INSET = 6.0
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
-CH_X0 = 21.5             # channel A centre: OUT_A clears the HV- strip by 2.5
+CH_X0 = 20.0             # channel A centre: A- pads clear the top-left perimeter slot by 1.5
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
-# Centre screw sits midway between B and C; with four equal channels the board is
-# then symmetric about it, so the right margin equals CH_X0.
-BOARD_W = CH_X[1] + CH_X[2]
+# Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
+# ("move fuses to the right to get away from the - terminal"): the output-side
+# fuse terminal is then 16 mm from the - terminal and the OUT pour runs straight.
+FUSE_DX = OUT_PITCH / 2
+FUSE_X = [x + FUSE_DX for x in CH_X]
+# Right edge: channel D's bus-side fuse pads keep HOLE_KEEP_R from the corner screw.
+_px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
+_dy = 0.9                                                  # pad bottom to screw centre, y
+BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2
 BOARD_H = 101.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
 CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
@@ -119,7 +126,7 @@ NEG_STRIP_X1 = 12.0                  # HV- left strip right edge (J2 pads end at
 
 FUSE_TOP_Y = 36.5                    # output-side terminal centre: clears the tooth by 2.5
 FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre (89.0)
-OUT_LOW = (-6.75, 14.5)              # OUT lower part x span: fuse terminal pads, full-width neck
+OUT_LOW = (1.5, 14.5)                # OUT lower part x span (covers the output-side fuse terminal pads)
 OUT_UP = (3.3, 12.7)                 # OUT upper part x span (covers the + M5 pads 3.5..12.5)
 OUT_SPLIT = NEG_TOOTH_Y1 + 2.5       # where the L widens to the lower part
 OUT_Y1 = FUSE_TOP_Y + 7.0            # OUT bottom edge
@@ -132,7 +139,7 @@ IN_POS_Y = 71.5                      # HV+ input terminal centre: pads clear the
 IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
 NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
 BUS_JY = IN_POS_Y - 8.5              # HV+ bus notch top, just above J1's pads
-BUS_X1 = CH_X[-1] + 7.5              # HV+ bus ends just past channel D's bus terminal
+BUS_X1 = FUSE_X[-1] + 7.5              # HV+ bus ends just past channel D's bus terminal
 NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
 CU_FILLET = 2.0                      # copper pour corner fillet radius
 
@@ -158,7 +165,7 @@ def _slots():
     for (xa, ta), (xb, tb) in zip(xs, xs[1:]):
         s.append(((xa + OUT_HX[ta] + xb - OUT_HX[tb]) / 2, OUT_Y, True))
     # between neighbouring fuses, at mid fuse
-    for xa, xb in zip(CH_X, CH_X[1:]):
+    for xa, xb in zip(FUSE_X, FUSE_X[1:]):
         s.append(((xa + xb) / 2, (FUSE_TOP_Y + FUSE_BOT_Y) / 2, True))
     # perimeter, both edges beside every corner screw
     a = PSLOT_A0 + SLOT_L / 2

@@ -163,9 +163,10 @@ def build():
     bd.place(comps["J1"], L.IN_X, L.IN_POS_Y, L.IN_ROT)
     bd.place(comps["J2"], L.IN_X, L.IN_NEG_Y, L.IN_ROT)
     for i, x in enumerate(L.CH_X):
-        bd.place(comps[f"XT{2*i+1}"], x, L.FUSE_BOT_Y)
-        bd.place(comps[f"XT{2*i+2}"], x, L.FUSE_TOP_Y)
-        bd.place(comps[f"F{i+1}"], x, L.FUSE_BOT_Y)
+        fx = L.FUSE_X[i]
+        bd.place(comps[f"XT{2*i+1}"], fx, L.FUSE_BOT_Y)
+        bd.place(comps[f"XT{2*i+2}"], fx, L.FUSE_TOP_Y)
+        bd.place(comps[f"F{i+1}"], fx, L.FUSE_BOT_Y)
         bd.place(comps[f"J{2*i+3}"], x + L.OUT_PITCH / 2, L.OUT_Y, L.OUT_ROT)   # + (M5), right
         bd.place(comps[f"J{2*i+4}"], x - L.OUT_PITCH / 2, L.OUT_Y, L.OUT_ROT)   # - (M4), left
     for i, (x, y) in enumerate(L.HOLES):
@@ -200,8 +201,8 @@ def build():
         bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 8.6, "+ M5", 1.5)
         bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 8.6, "- M4", 1.5)
         mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
-        bd.silk(x + 9.0, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
-        bd.silk(x + 11.2, mid, fuse, 1.1, bold=False, rot=90)
+        bd.silk(L.FUSE_X[i] - 9.0, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
+        bd.silk(L.FUSE_X[i] - 11.2, mid, fuse, 1.1, bold=False, rot=90)
     bd.silk(L.IN_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
     bd.silk(L.IN_X + 6.3, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Label block in the top-right corner, over the HV- band, left of the corner screw.
