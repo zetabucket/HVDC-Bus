@@ -30,8 +30,8 @@ and HV- input, four individually fused outputs, nothing active.
 Every net is poured identically on both layers, and HV+ and HV- copper never overlap in plan, so no + / - pair is separated only by the 1.6 mm laminate.
 Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills and writes `docs/hvdc_bus_xsection.png`. Ampacity is IPC-2221 (outer layers, both layers together); 155 Tg FR4 allows a 40 C rise.
 - **HV+ bus:** one pour from below the HV- strip to the bottom edge, J1 through every bus-side fuse terminal: at least 40 mm, about 213 A at a 40 C rise.
-- **Fused outputs:** per channel, a 16.4 mm bar from the + (M5) terminal down to the output-side fuse terminal, about 111 A at 40 C (the fuse and terminal limit first).
-- **HV- return:** a 15 mm band along the top below the perimeter holes, a 10.6 mm tooth onto every - (M4) terminal (pinched by the divider holes; one channel, about 81 A at 40 C), and a 15 mm strip down the left edge to J2: about 103 A at 40 C.
+- **Fused outputs:** per channel, a 13.5 mm bar from the + (M5) terminal down to the output-side fuse terminal, about 96 A at 40 C (the fuse and terminal limit first). Equal to its HV- tooth, since the current out returns the same way.
+- **HV- return:** a 15 mm band along the top below the perimeter holes, a 13.5 mm tooth onto every - (M4) terminal (one channel, about 96 A at 40 C, same as its output bar), and a 15 mm strip down the left edge to J2: about 103 A at 40 C.
 - **Spacing (500 V design):** 2.5 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2, 301-500 V: 2.5 mm; IEC 60664-1 table F.4, printed wiring, pollution degree 2, 500 V: 2.5 mm). Copper is 2.5 mm from the board edge. The RX-7 pack peaks at 454 V.
 
 ## Open items (v0.1)

@@ -128,7 +128,10 @@ NEG_BAND_Y1 = NEG_BAND_Y0 + NEG_W    # HV- band bottom edge
 OUT_Y0 = NEG_BAND_Y1 + HV_CLR        # OUT top edge, 2.5 below the HV- band
 OUT_Y = OUT_Y0 + OUT_HY["M5"]        # output terminal row: + M5 pads start at OUT_Y0 (26.0)
 NEG_TOOTH_Y1 = OUT_Y + OUT_HY["M4"] + 0.15   # HV- tooth bottom edge (covers the M4 pads)
-NEG_TOOTH = (-13.3, -2.7)            # tooth x span relative to the channel centre (M4 pads -13.1..-2.9)
+# Each channel's HV- tooth and its OUT bar carry the same current (out and back), so
+# they get equal width (Shawn 2026-12-26): tooth + bar + two 2.5 gaps = CH_PITCH.
+CH_BAR_W = (CH_PITCH - 2 * HV_CLR) / 2                         # 13.5
+NEG_TOOTH = (-8.0 - CH_BAR_W / 2, -8.0 + CH_BAR_W / 2)        # centred on the - terminal (x - 8)
 NEG_STRIP_X0 = 7.0                   # HV- strip x span: from the left of J2's pads, NEG_W wide
 NEG_STRIP_X1 = NEG_STRIP_X0 + NEG_W
 
