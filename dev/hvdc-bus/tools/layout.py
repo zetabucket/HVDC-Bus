@@ -111,7 +111,6 @@ NEG_BAND_Y1 = OUT_Y - 7.0            # HV- top band bottom edge (band is 10.5 mm
 NEG_TOOTH_Y1 = OUT_Y + 5.0           # HV- tooth bottom edge (covers the M4 pads, +-4.5)
 NEG_TOOTH = (-14.0, -1.5)            # tooth x span relative to the channel centre
 NEG_STRIP_X1 = 12.0                  # HV- left strip right edge (J2 pads end at 11.5)
-NEG_STRIP_Y1 = 66.0                  # HV- left strip bottom edge
 
 FUSE_TOP_Y = 36.0                    # output-side terminal centre: clears the tooth by 2.5
 FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre (89.0)
@@ -127,6 +126,11 @@ IN_X = 7.0                           # J1/J2 turned 90 deg: pads span +-4.5 in x
 IN_ROT = 90
 IN_POS_Y = 77.0                      # HV+ input terminal centre: pads clear the corner screw
 IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
+NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
+BUS_JY = IN_POS_Y - 8.5              # HV+ bus notch top, just above J1's pads
+BUS_X1 = CH_X[-1] + 7.5              # HV+ bus ends just past channel D's bus terminal
+NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
+CU_FILLET = 2.0                      # copper pour corner fillet radius
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,

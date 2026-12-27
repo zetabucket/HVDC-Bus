@@ -74,6 +74,8 @@ class Board:
         z.SetLocalClearance(mm(L.HV_CLR))
         z.SetMinThickness(mm(0.5))
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetCornerSmoothingType(pcbnew.ZONE_SETTINGS.SMOOTHING_FILLET)
+        z.SetCornerRadius(mm(L.CU_FILLET))
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         ol = z.Outline()
         ol.NewOutline()
@@ -158,18 +160,18 @@ def build():
         bd.zone(pts, net, F, prio, name + "_top")
         bd.zone(pts, net, B, prio, name + "_bot")
 
-    jy = L.NEG_STRIP_Y1 + L.HV_CLR + 0.5          # bus reaches up around J1's upper pads
-    both([(e, jy), (L.IN_X + 7.5, jy), (L.IN_X + 7.5, L.BUS_Y0), (W - e, L.BUS_Y0), (W - e, H - e), (e, H - e)],
+    jy = L.BUS_JY                                  # bus reaches up around J1's upper pads
+    both([(e, jy), (L.IN_X + 7.5, jy), (L.IN_X + 7.5, L.BUS_Y0), (L.BUS_X1, L.BUS_Y0), (L.BUS_X1, H - e), (e, H - e)],
          "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
         lo, up = L.OUT_LOW, L.OUT_UP
         both([(x + up[0], L.OUT_Y0), (x + up[1], L.OUT_Y0), (x + up[1], L.OUT_SPLIT),
               (x + lo[1], L.OUT_SPLIT), (x + lo[1], L.OUT_Y1), (x + lo[0], L.OUT_Y1),
               (x + lo[0], L.OUT_SPLIT), (x + up[0], L.OUT_SPLIT)], f"OUT_{ch}", 2, f"OUT_{ch}")
-    pts = [(e, L.NEG_STRIP_Y1), (e, e), (W - e, e), (W - e, L.NEG_BAND_Y1)]
+    pts = [(e, L.NEG_STRIP_Y1), (e, e), (L.NEG_X1, e)]
     for x in reversed(L.CH_X):
         t0, t1 = x + L.NEG_TOOTH[0], x + L.NEG_TOOTH[1]
-        pts += [(t1, L.NEG_BAND_Y1), (t1, L.NEG_TOOTH_Y1), (t0, L.NEG_TOOTH_Y1), (t0, L.NEG_BAND_Y1)]
+        pts += ([] if x == L.CH_X[-1] else [(t1, L.NEG_BAND_Y1)]) + [(t1, L.NEG_TOOTH_Y1), (t0, L.NEG_TOOTH_Y1), (t0, L.NEG_BAND_Y1)]
     pts = pts[:-2] + [(L.NEG_STRIP_X1, L.NEG_TOOTH_Y1), (L.NEG_STRIP_X1, L.NEG_STRIP_Y1)]
     both(pts, "HV_N", 0, "HV_N")
 
