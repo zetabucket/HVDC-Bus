@@ -1,50 +1,41 @@
-"""Snap-in dielectric divider (shroud) for the HVDC-Bus board -> mech/.
+"""Snap-in barrier divider for the HVDC-Bus board -> mech/.
 
-Goal (Shawn 2026-12-26): a thin-wall (2 mm nominal) plastic body that stops a tool
-or loose debris from bridging metal parts of different potential. Ideal: no exposed
-metal part has a straight line of sight to a metal part of another potential. The
-output-side fuse terminal and its own + output terminal are the same net, so they
-may share a cell.
+Barrier-strip style (Shawn 2026-12-26, after rejecting a closed shroud): an open-top
+frame of 2 mm fins standing between metal parts of different potential, like the
+barriers on a ring-terminal strip. Every screw stays reachable with the divider
+fitted; it stops a tool, lug or loose debris from bridging two potentials. Touch
+protection (IP2X) comes from the outer IP67 enclosure the PCBA + cover sit in.
 
 Exposed metal, by potential:
   HV-    : J2, the four - (M4) output terminals
-  HV+    : J1, the four bus-side fuse terminals (+ the fuse's bus-side end)
-  OUT_x  : channel x's + (M5) output terminal, its output-side fuse terminal
+  HV+    : J1, the four bus-side fuse terminals
+  OUT_x  : channel x's + (M5) output terminal and its output-side fuse terminal
+           (same net, so no barrier between them)
   chassis: the five M4 mounting screws
 
-How it gets there: an open-bottom box. A perimeter wall and internal walls split the
-board into cells, one potential per cell, and a deck closes the top. Each cell is
-open only through (a) a hole in the deck right over a screw, for the torque tool,
-and (b) a cable notch in the perimeter wall. A straight line crosses a plane once
-at most, so it cannot leave one cell through the deck (or a wall) and enter another
-through the same deck (or the same wall): no line of sight between cells, other
-than the one residual gap noted at the fuse saddle below.
+Fins (all FIN_H tall):
+  output row : between every - / + pair, from the top rail down past the terminals,
+               and an end fin outboard of A- and D+
+  - pocket   : under every - terminal (except A's) a short cross fin closes the pocket,
+               and a fin runs on down between the fuses to the bottom rail
+               (B / C: beside a tube round the centre screw, clear of the centre silk)
+  left strip : J2 / J1 cross fin; a fin between the input terminals and fuse A
+  right end  : a fin outboard of fuse D
+  corners    : a tall arc between each corner screw (chassis) and the terminals
+A low rail (RAIL_H) round the edge ties the fins into one part. The top rail runs
+between the fuse labels and the + / - marks, the left rail inboard of the HV IN
+labels, so no silkscreen is hidden from above.
 
-Cells (left to right):
-  left strip   : J2 + channel A's - terminal (HV-) above, J1 (HV+) below a cross wall
-  per channel  : "+ cell" = + terminal + whole fuse column (OUT_x at the top,
-                 HV+ at the bottom), split at mid-fuse by a saddle rib over the fuse body
-  between      : "- strip" = the next channel's - terminal (HV-)
-  centre screw : its own tube (chassis), open on top for the driver
+Fixing: split snap pegs into the board's 3 mm NPTH divider holes, one per hole; a
+fin that runs beside a hole gets a boss over it.
 
-Fuse saddle: the rib drops over the fuse body from above, so it cannot close under
-the body. An 11.4 mm wide window stays open under and beside the body, between the
-output-side and bus-side fuse terminals. These are the two ends of one fuse:
-same potential while the fuse is whole, load voltage across it once it blows.
-
-Fixing: snap-fit split pegs into the board's 3 mm NPTH divider holes (Shawn
-2026-12-26), one peg per hole; walls that sit off a hole get a boss over it.
-Corner screws stay outside the body; the centre screw sits in a tube and is driven
-through the deck. Fit the divider after the lugs are torqued: cable notches are
-open at the bottom, so it drops over wired cables.
-
-Coordinates: built in KiCad 3D-model axes (x right, y up = -board y, z up from the
-board's top face), so the STEP drops on the board at the origin.
+Coordinates: KiCad 3D-model axes (x right, y up = -board y, z up from the board's
+top face), so the STEP drops on the board at the origin.
 """
 import os
 
 import cadquery as cq
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
 
 import layout as L
@@ -52,31 +43,20 @@ import layout as L
 HERE = os.path.dirname(os.path.abspath(__file__))
 MECH = os.path.join(HERE, "..", "mech")
 
-T = 2.0                    # nominal wall / deck thickness
-Z_IN = 22.5                # deck underside: Mersen MEV55C-S body top 20.3 (tab plane 6.2 + 14.1) + 2.2
-Z_TOP = Z_IN + T           # 24.5 overall above the board
-EMB = 0.6                  # raised text on the deck
-
-# outline (wall centrelines), clear of the silkscreen labels the cover must not hide:
-# top above the + / - marks under the fuse labels, left inboard of the HV IN labels
-X0, Y0 = 5.6, 8.0
-X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5
-CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2      # wall centreline around a corner screw (5.9)
-
-WALL_DX = (-0.7, 16.7)     # + cell walls rel. to the channel centre: 1 mm outboard of the
-                           # output-row holes (x+0.3, x+15.7), 0.95 clear of the fuse tab
-                           # (x+1.25..14.75) and 1.2 clear of the - terminal pads
-J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2  # cross wall between J2 (HV-) and J1 (HV+)
-FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
-SADDLE_HW = 5.7            # saddle window half width: 10.31 body / 2 + 0.55
-SADDLE_TOP = 20.8          # window top (Mersen body top 20.3 + 0.5)
+T = 2.0                    # nominal wall thickness
+FIN_H = 20.0               # over the board: lug + screw head ~13 on the output terminals,
+                           # Littelfuse end caps 17.7, Mersen body top 20.3 (ceramic)
+RAIL_H = 3.0               # edge rail, under the cables leaving the output terminals
+X0, Y0 = 5.6, 7.3          # rail centrelines: left inboard of the HV IN labels (x <= 3.8,
+X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5   # J1/J2 bodies from 7.4); top between the fuse
+                           # labels (y <= 6.0) and the + / - marks (y >= 8.85)
+CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2      # arc centreline round a corner screw (5.9)
+POCKET_Y = 27.6            # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5
+J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
 CTR_R = (L.WASHER_D / 2 + 0.5, L.WASHER_D / 2 + 0.5 + T)   # centre screw tube (5.0 / 7.0)
 
-NOTCH_W, NOTCH_H = 11.0, 14.0   # cable notches: open at the bottom, lug + cable exit
-HOLE_R = {"M5": 6.5, "M4": 6.0} # deck tool holes (socket for M5 / M4)
-
 PEG_D, PEG_BARB, PEG_SLOT = 2.8, 3.5, 0.9   # 3.0 hole: shank, barb, split
-BOSS_R, BOSS_H = 2.5, 4.0
+BOSS_R, BOSS_H = 2.5, RAIL_H
 
 
 def by(y):
@@ -85,46 +65,45 @@ def by(y):
 
 
 def plan():
-    """2D plan in board coordinates: wall material (shapely), deck outline, holes."""
+    """2D plan in board coordinates -> (tall fins, low rail) as shapely areas"""
     outline = box(X0, Y0, X1, Y1)
     for hx, hy in L.HOLES[:4]:
         outline = outline.difference(Point(hx, hy).buffer(CORNER_R, 64))
-    walls = [outline.exterior.buffer(T / 2, join_style=2)]
-    lines = []
+    rail = outline.exterior.buffer(T / 2, join_style=2)
+    fins = []
+    xa, xd = L.CH_X[0], L.CH_X[-1]
+    # output row: between - and + of each channel, and between channels
     for x in L.CH_X:
-        for dx in WALL_DX:
-            lines.append(LineString([(x + dx, Y0), (x + dx, Y1)]))
-    lines.append(LineString([(X0, J_WALL_Y), (L.CH_X[0] + WALL_DX[0], J_WALL_Y)]))
-    # stubs out to the two top perimeter holes (the top wall runs below the labels)
-    for hx, hy in L.FIRTREE_HOLES:
-        if hy < Y0:
-            lines.append(LineString([(hx, hy), (hx, Y0)]))
-    walls += [ln.buffer(T / 2, cap_style=2) for ln in lines]
-    # saddle ribs across each + cell, mid fuse (the window is cut in 3D)
-    saddles = [LineString([(x + WALL_DX[0], FUSE_MID), (x + WALL_DX[1], FUSE_MID)]).buffer(T / 2, cap_style=2)
-               for x in L.CH_X]
+        fins.append([(x + 0.3, Y0), (x + 0.3, POCKET_Y)])
+    for xl, xr in zip(L.CH_X, L.CH_X[1:]):
+        xm = xl + L.FUSE_DX + (L.FUSE_X[1] - L.FUSE_X[0]) / 2     # between the fuses (x + 24.15)
+        fins.append([(xl + 15.7, Y0), (xl + 15.7, POCKET_Y), (xr + 0.3, POCKET_Y)])   # - pocket
+        if abs(xm - L.CENTER_HOLE[0]) > 1:
+            fins.append([(xm, POCKET_Y), (xm, Y1)])                                   # between fuses
+        else:   # B / C: beside the centre screw tube, off the centre silk block (0.75 clear of B's tab)
+            xb = xl + 16.5
+            fins.append([(xl + 15.7, POCKET_Y), (xb, POCKET_Y + 0.8), (xb, Y1)])
+    # left strip: A's output fin carries on down between J1/J2 and fuse A (1 mm in:
+    # clear of the tab), cross fin between J2 and J1, end fin left of A-
+    fins.append([(xa + 0.3, POCKET_Y), (xa - 0.7, POCKET_Y + 1.0), (xa - 0.7, Y1)])
+    fins.append([(X0, J_WALL_Y), (xa - 0.7, J_WALL_Y)])
+    fins.append([(X0, Y0), (X0, POCKET_Y)])
+    # right end: fin right of D+, stepped out past fuse D's tab
+    fins.append([(xd + 15.7, Y0), (xd + 15.7, POCKET_Y), (xd + 16.7, POCKET_Y + 1.0), (xd + 16.7, Y1)])
+    fin = unary_union([LineString(f).buffer(T / 2, cap_style=2, join_style=2) for f in fins])
+    # tall arcs round the corner screws (part of the rail outline near each corner)
+    arcs = unary_union([Point(hx, hy).buffer(CORNER_R + T / 2 + 0.01, 64) for hx, hy in L.HOLES[:4]])
+    fin = unary_union([fin, rail.intersection(arcs)])
     cx, cy = L.CENTER_HOLE
-    walls.append(Point(cx, cy).buffer(CTR_R[1], 64).difference(Point(cx, cy).buffer(CTR_R[0], 64)))
-    wall = unary_union(walls).intersection(outline.buffer(T / 2, join_style=2))
-    wall = unary_union([wall] + [ln.buffer(T / 2, cap_style=2) for ln in lines if ln.bounds[1] < Y0])
-    deck = outline.buffer(T / 2, join_style=2)
-    tool_holes = []
-    for x in L.CH_X:
-        tool_holes += [(x - L.OUT_PITCH / 2, L.OUT_Y, HOLE_R["M4"]), (x + L.OUT_PITCH / 2, L.OUT_Y, HOLE_R["M5"])]
-    for fx in L.FUSE_X:
-        tool_holes += [(fx, L.FUSE_TOP_Y, HOLE_R["M4"]), (fx, L.FUSE_BOT_Y, HOLE_R["M4"])]
-    tool_holes += [(L.IN_X, L.IN_NEG_Y, HOLE_R["M5"]), (L.IN_POS_X, L.IN_POS_Y, HOLE_R["M5"]), (cx, cy, CTR_R[0])]
-    # cable notches: top wall at every output terminal, left wall at J1 / J2
-    notches = [("top", x + s * L.OUT_PITCH / 2) for x in L.CH_X for s in (-1, 1)]
-    notches += [("left", L.IN_NEG_Y), ("left", L.IN_POS_Y)]
-    # posts: divider holes that no wall passes over (between fuses A/B and C/D)
-    posts, bosses = [], []
-    for hx, hy in L.FIRTREE_HOLES:
-        p = Point(hx, hy)
-        if not unary_union([wall] + saddles).buffer(-0.01).contains(p.buffer(L.FIRTREE_D / 2 - 0.05)):
-            near = wall.distance(p) < BOSS_R
-            (bosses if near else posts).append((hx, hy))
-    return outline, wall, saddles, deck, tool_holes, notches, posts, bosses
+    tube = Point(cx, cy).buffer(CTR_R[1], 64)
+    fin = unary_union([fin, tube]).difference(Point(cx, cy).buffer(CTR_R[0], 64))
+    fin = fin.intersection(outline.buffer(T / 2, join_style=2))
+    # stubs out to the two top perimeter holes (low)
+    stubs = [LineString([(hx, hy), (hx, Y0)]).buffer(T / 2, cap_style=2) for hx, hy in L.FIRTREE_HOLES if hy < Y0]
+    rail = unary_union([rail] + stubs)
+    bosses = [(hx, hy) for hx, hy in L.FIRTREE_HOLES
+              if not unary_union([fin, rail]).buffer(-0.01).contains(Point(hx, hy).buffer(L.FIRTREE_D / 2 - 0.05))]
+    return fin, rail, bosses
 
 
 def poly_solid(poly, z0, h):
@@ -143,7 +122,7 @@ def poly_solid(poly, z0, h):
 
 def peg(x, y):
     """split snap peg under the board face (z < 0): shank through the 1.6 laminate,
-    barb 0.25 proud per side below it, lead-in cone, split for spring"""
+    barb 0.35 proud per side below it, lead-in cone, split for spring"""
     t = L.BOARD_T
     shank = cq.Workplane("XY").circle(PEG_D / 2).extrude(-(t + 0.15))
     barb = (cq.Workplane("XY").workplane(offset=-(t + 0.15)).circle(PEG_BARB / 2)
@@ -154,55 +133,19 @@ def peg(x, y):
 
 
 def build():
-    outline, wall, saddles, deck, tool_holes, notches, posts, bosses = plan()
-    body = poly_solid(wall, 0, Z_IN)
-    for s in saddles:
-        body = body.union(poly_solid(s, 0, Z_IN))
-    body = body.union(poly_solid(deck, Z_IN, T))
-    for hx, hy in posts:
-        body = body.union(cq.Workplane("XY").circle(3.0).extrude(Z_IN).translate((hx, by(hy), 0)))
+    fin, rail, bosses = plan()
+    body = poly_solid(fin, 0, FIN_H).union(poly_solid(rail, 0, RAIL_H))
     for hx, hy in bosses:
         body = body.union(cq.Workplane("XY").circle(BOSS_R).extrude(BOSS_H).translate((hx, by(hy), 0)))
-    # saddle windows over each fuse body
-    for fx in L.FUSE_X:
-        win = (cq.Workplane("XZ").center(fx, SADDLE_TOP - SADDLE_HW).circle(SADDLE_HW).extrude(T, both=True)
-               .union(cq.Workplane("XY").box(2 * SADDLE_HW, 2 * T, SADDLE_TOP - SADDLE_HW + 0.01,
-                                             centered=(True, True, False)).translate((fx, 0, -0.005))))
-        body = body.cut(win.translate((0, by(FUSE_MID), 0)))
-    # tool holes through the deck
-    for hx, hy, r in tool_holes:
-        body = body.cut(cq.Workplane("XY").circle(r).extrude(Z_TOP + 1).translate((hx, by(hy), 0)))
-    # centre screw: clear the tube bore all the way down
     cx, cy = L.CENTER_HOLE
-    body = body.cut(cq.Workplane("XY").circle(CTR_R[0]).extrude(Z_TOP + 1).translate((cx, by(cy), -0.5)))
-    # cable notches (open at the bottom)
-    for side, v in notches:
-        if side == "top":
-            n = cq.Workplane("XY").box(NOTCH_W, 4 * T, NOTCH_H, centered=(True, True, False)).translate((v, by(Y0), -0.01))
-        else:
-            n = cq.Workplane("XY").box(4 * T, NOTCH_W, NOTCH_H, centered=(True, True, False)).translate((X0, by(v), -0.01))
-        body = body.cut(n)
-    # relief where a wall meets a fuse end tab (D's bus-side tab vs the bottom-right
-    # corner screw wall): the tab edge itself closes the 0.3 gap
+    body = body.cut(cq.Workplane("XY").circle(CTR_R[0]).extrude(FIN_H + 2).translate((cx, by(cy), -1)))
+    # relief where a fin meets a fuse end tab: the tab edge closes the gap
     for fx in L.FUSE_X:
         for fy in (L.FUSE_TOP_Y, L.FUSE_BOT_Y):
             body = body.cut(cq.Workplane("XY").box(L.FUSE_TAB_W + 0.6, L.FUSE_L - L.FUSE_PITCH + 0.6, 2.2,
                                                    centered=(True, True, False)).translate((fx, by(fy), 5.9)))
     for hx, hy in L.FIRTREE_HOLES:
         body = body.union(peg(hx, hy))
-    # deck markings (raised): polarity by every output, inputs, warning
-    marks = []
-    for x in L.CH_X:
-        marks += [("-", x - L.OUT_PITCH / 2, 10.6, 4.0, 0), ("+", x + L.OUT_PITCH / 2, 10.6, 4.0, 0)]
-    marks += [("HV-", L.IN_X, L.IN_NEG_Y - 9.0, 3.0, 0), ("HV+", L.IN_POS_X, L.IN_POS_Y + 9.0, 3.0, 0)]
-    mx = (L.CH_X[1] + WALL_DX[1] + L.CH_X[2] + WALL_DX[0]) / 2
-    marks += [("HIGH VOLTAGE", mx, 44.0, 2.6, 90), ("500 V DC", (L.CH_X[0] + WALL_DX[1] + L.CH_X[1] + WALL_DX[0]) / 2,
-                                                    44.0, 2.6, 90)]
-    for txt, x, y, h, rot in marks:
-        t = (cq.Workplane("XY").workplane(offset=Z_TOP)
-             .text(txt, h, EMB, kind="bold", halign="center", valign="center"))
-        t = t.rotate((0, 0, 0), (0, 0, 1), rot).translate((x, by(y), 0))
-        body = body.union(t)
     return body
 
 
@@ -253,7 +196,7 @@ def main():
     a.save(os.path.join(kdir, "HVDCBus_divider.step"))
     v = body.val().Volume()
     bb = body.val().BoundingBox()
-    print(f"divider -> {stem}.step/.stl  {bb.xlen:.1f} x {bb.ylen:.1f} x {Z_TOP:.1f} mm over the board, "
+    print(f"divider -> {stem}.step/.stl  {bb.xlen:.1f} x {bb.ylen:.1f} x {FIN_H:.1f} mm over the board, "
           f"{v / 1000:.1f} cm3 ({v / 1000 * 1.2:.0f} g in PC)")
     print(f"interference with parts: {interference(cq.importers.importStep(stem + '.step')):.3f} mm3")
 
@@ -270,7 +213,7 @@ def render():
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(kdir, tmp)
     os.chmod(tmp, 0o777)
-    views = {"iso": ("-40,0,-30", 1.0), "xray": ("0,0,0", 0.45)}
+    views = {"iso": ("-50,0,25", 1.0), "top": ("0,0,0", 1.0)}
     for name, (rot, opacity) in views.items():
         b = pcbnew.LoadBoard(os.path.join(kdir, "hvdc_bus.kicad_pcb"))
         fp = pcbnew.FOOTPRINT(b)
@@ -284,7 +227,7 @@ def render():
         b.Add(fp)
         pcbnew.SaveBoard(os.path.join(tmp, f"div_{name}.kicad_pcb"), b)
         subprocess.run(["docker", "run", "--rm", "-v", f"{tmp}:/w", "-w", "/w", "kicad/kicad:9.0", "kicad-cli",
-                        "pcb", "render", "--quality", "high", "--perspective", "--rotate", rot, "--zoom", "0.9",
+                        "pcb", "render", "--quality", "high"] + (["--perspective"] if name == "iso" else []) + ["--rotate", rot, "--zoom", "0.9",
                         "-w", "1600", "-h", "1100", "--background", "opaque", "-o", f"/w/{name}.png",
                         f"div_{name}.kicad_pcb"], check=True, capture_output=True)
         shutil.copy(os.path.join(tmp, f"{name}.png"), os.path.join(docs, f"hvdc_bus_divider_{name}.png"))

@@ -247,15 +247,16 @@ def build():
     bd.silk(L.IN_X - 9.0, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Main block in the middle of the board, between fuses B and C above the centre
     # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.
-    mx = L.CENTER_HOLE[0]
-    y0 = L.FUSE_TOP_Y + 8.5
+    mx = L.CENTER_HOLE[0] + 1.0      # clear of the divider fin on the B side
+    y0 = L.FUSE_TOP_Y + 4.5          # clear of the divider's centre screw tube
     bd.silk(mx, y0, L.BOARD_NAME, 2.2)
     bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3)
     add_logo(bd, mx, y0 + 8.0, 8.0)
     bd.silk(mx, y0 + 14.2, "DANGER", 1.4)
     bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.4)
     bd.silk(mx, y0 + 18.2, "500 V DC", 1.4)
-    bd.silk(mx, y0 + 20.0, "M5 2.5 N*m  M4 2.8 N*m", 0.9, bold=False)
+    bd.silk(mx, y0 + 20.0, "M5 2.5 N*m", 0.9, bold=False)
+    bd.silk(mx, y0 + 21.4, "M4 2.8 N*m", 0.9, bold=False)
     bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 4.0, f"{L.BOARD_NAME}  {L.BOARD_REV}", 2.0, pcbnew.B_SilkS)
     bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 0.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd

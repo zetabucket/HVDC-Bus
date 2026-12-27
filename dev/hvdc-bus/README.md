@@ -68,20 +68,19 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 - Littelfuse 10EV+ datasheet (ZXPISO outline values)
 - TE 2103124 customer drawing (HVA 280 2P header assembly with HVIL)
 
-## Divider (snap-in HV shroud)
+## Divider (snap-in barrier frame)
 
 `tools/gen_divider.py` -> `mech/hvdc_bus_divider.step` / `.stl` (also `kicad/HVDCBus.3dshapes/HVDCBus_divider.step`
-for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_xray.png`). Run after `gen_pcb.py`;
+for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_top.png`). Run after `gen_pcb.py`;
 `python3 tools/gen_divider.py` builds, checks interference with the parts and renders (Docker kicad-cli 9).
 
-- 2 mm walls and deck, 24.5 mm over the board (deck underside 22.5: clears the taller Mersen MEV55C-S body).
-- One potential per cell: left strip (J2 and A- above a cross wall, J1 below); per channel a + cell (+ terminal and
-  the whole fuse column) and a - strip (the next channel's - terminal); the centre screw in its own tube.
-- Cells open only through a tool hole over each screw and a bottom-open cable notch in the perimeter wall, so no
-  straight line of sight between cells. Exception: under and beside each fuse body, where the saddle rib can't close
-  (an 11.4 mm window between the two ends of one fuse).
-- Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm NPTH divider holes. Fit after the lugs are torqued;
-  pull to remove for fuse changes.
-- Material: UL94 V-0 PC or PC/ABS (CTI >= 175 V, group IIIa) for molding; PC or PETG for SAMPLE A prints.
-- The deck hides the centre silk block (name, logo, warning), so the deck carries a raised HIGH VOLTAGE / 500 V DC
-  and the +/- and HV+/HV- marks.
+- Open top, barrier-strip style: every screw stays reachable with it fitted. Touch protection (IP2X) comes from the
+  outer IP67 enclosure.
+- 2 mm fins, 20 mm tall (over lug + screw head ~13, Littelfuse end caps 17.7, Mersen body 20.3), between every metal
+  part of a different potential: between each - / + output pair and between channels, a pocket round each - terminal,
+  a fin between every pair of fuses, J2 / J1 cross fin, end fins, tall arcs between the corner screws and the
+  terminals, a tube round the centre screw.
+- A 3 mm tall edge rail ties the fins into one part; it runs between the fuse labels and the +/- marks and inboard of
+  the HV IN labels, so no silkscreen is hidden.
+- Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm NPTH divider holes.
+- Material: UL94 V-0 PC or PC/ABS (CTI >= 175 V) for molding; PC or PETG for SAMPLE A prints.
