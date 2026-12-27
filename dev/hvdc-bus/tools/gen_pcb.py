@@ -237,8 +237,8 @@ def build():
     # Silk
     for i, (ch, x) in enumerate(zip(L.CH_NAMES, L.CH_X)):
         name, duty, fuse = N.CHANNELS[ch]
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 10.6, "+", 2.0)
-        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 10.6, "-", 2.0)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 11.65, "+", 2.0)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 11.65, "-", 2.0)
         # fuse label above its channel's output terminals
         fx = x + {0: 6.5, 3: -2.5}.get(i, 0.3)   # A and D: clear of the top perimeter holes
         bd.silk(fx, 3.4, f"F{i+1}  {ch}: {name}", 1.3)

@@ -80,7 +80,11 @@ for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_top.png`). 
   part of a different potential: between each - / + output pair and between channels, a pocket round each - terminal,
   a fin between every pair of fuses, J2 / J1 cross fin, end fins, tall arcs between the corner screws and the
   terminals, a tube round the centre screw.
-- A 3 mm tall edge rail ties the fins into one part; it runs between the fuse labels and the +/- marks and inboard of
-  the HV IN labels, so no silkscreen is hidden.
+- One stiff part: a 1.5 mm base web lies on the board face over the whole frame (cut out 0.5 mm round every
+  terminal, fuse terminal, the centre screw and the centre silk block), a 3 mm edge rail (top rail just above the
+  output terminals, +/- marks above it; left rail inboard of the HV IN labels), and a 6 mm rib across all four fuses
+  at mid fuse, under the fuse bodies.
+- The web covers the copper pours: the IPC-2221 ampacity figures assume open air, so check the temperature rise at
+  full current on SAMPLE A.
 - Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm NPTH divider holes.
 - Material: UL94 V-0 PC or PC/ABS (CTI >= 175 V) for molding; PC or PETG for SAMPLE A prints.

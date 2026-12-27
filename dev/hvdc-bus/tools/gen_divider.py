@@ -22,9 +22,15 @@ Fins (all FIN_H tall):
   left strip : J2 / J1 cross fin; a fin between the input terminals and fuse A
   right end  : a fin outboard of fuse D
   corners    : a tall arc between each corner screw (chassis) and the terminals
-A low rail (RAIL_H) round the edge ties the fins into one part. The top rail runs
-between the fuse labels and the + / - marks, the left rail inboard of the HV IN
-labels, so no silkscreen is hidden from above.
+Tying it into one stiff part (Shawn 2026-12-26):
+  base web   : a 1.5 mm plate lying on the board face over the whole frame, cut out
+               round every terminal, fuse terminal, the centre screw and the centre
+               silk block (the HV warning stays visible)
+  edge rail  : 3 mm tall round the edge; the top rail sits just above the output
+               terminals, with the + / - marks above it; the left rail runs inboard
+               of the HV IN labels
+  fuse rib   : 6 mm tall across all four + cells at mid fuse, under the fuse bodies;
+               it also blocks most of the window under each fuse body
 
 Fixing: split snap pegs into the board's 3 mm NPTH divider holes, one per hole; a
 fin that runs beside a hole gets a boss over it.
@@ -47,11 +53,15 @@ T = 2.0                    # nominal wall thickness
 FIN_H = 20.0               # over the board: lug + screw head ~13 on the output terminals,
                            # Littelfuse end caps 17.7, Mersen body top 20.3 (ceramic)
 RAIL_H = 3.0               # edge rail, under the cables leaving the output terminals
-X0, Y0 = 5.6, 7.3          # rail centrelines: left inboard of the HV IN labels (x <= 3.8,
-X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5   # J1/J2 bodies from 7.4); top between the fuse
-                           # labels (y <= 6.0) and the + / - marks (y >= 8.85)
+X0, Y0 = 5.6, 12.0         # rail centrelines: left inboard of the HV IN labels (x <= 3.8,
+X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5   # J1/J2 bodies from 7.4); top just above the
+                           # output terminals (pads from 13.5), the + / - marks above it
+WEB_T = 1.5                # base web lying on the board face (stiffness, board protection)
+WEB_CLR = 0.5              # web cut-out clearance round pads and bodies
+RIB_H = 6.0                # cross rib under the fuse bodies (Littelfuse body bottom ~7.0)
 CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2      # arc centreline round a corner screw (5.9)
 POCKET_Y = 27.6            # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5
+FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
 J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
 CTR_R = (L.WASHER_D / 2 + 0.5, L.WASHER_D / 2 + 0.5 + T)   # centre screw tube (5.0 / 7.0)
 
@@ -101,9 +111,32 @@ def plan():
     # stubs out to the two top perimeter holes (low)
     stubs = [LineString([(hx, hy), (hx, Y0)]).buffer(T / 2, cap_style=2) for hx, hy in L.FIRTREE_HOLES if hy < Y0]
     rail = unary_union([rail] + stubs)
+    # cross rib under the fuse bodies, mid fuse, from the fin left of fuse A to the one right of D
+    rib = LineString([(L.CH_X[0] - 0.7, FUSE_MID), (L.CH_X[-1] + 16.7, FUSE_MID)]).buffer(T / 2, cap_style=2)
+    # base web: the whole frame area less the parts' footprints, the centre screw and the
+    # centre silk block (warning stays visible)
+    web = outline.buffer(T / 2, join_style=2)
+    cut = []
+    def rect(cx, cy, w, h):
+        cut.append(box(cx - w / 2 - WEB_CLR, cy - h / 2 - WEB_CLR, cx + w / 2 + WEB_CLR, cy + h / 2 + WEB_CLR))
+    m5 = (max(L.M5_BODY[1], 2 * L.OUT_HX["M5"]), max(L.M5_BODY[0], 2 * L.OUT_HY["M5"]))   # turned 90
+    m4 = (max(L.M4_BODY[1], 2 * L.OUT_HX["M4"]), max(L.M4_BODY[0], 2 * L.OUT_HY["M4"]))
+    for x in L.CH_X:
+        rect(x - L.OUT_PITCH / 2, L.OUT_Y, *m4)
+        rect(x + L.OUT_PITCH / 2, L.OUT_Y, *m5)
+    for y in (L.IN_NEG_Y, L.IN_POS_Y):
+        rect(L.IN_X, y, *m5)
+    fz = (max(L.M4_BODY[0], L.M4_LEG_DX + L.M4_PAD[0]), max(L.M4_BODY[1], L.M4_LEG_DY + L.M4_PAD[1]))
+    for fx in L.FUSE_X:
+        for fy in (L.FUSE_TOP_Y, L.FUSE_BOT_Y):
+            rect(fx, fy, *fz)
+    cx, cy = L.CENTER_HOLE
+    cut.append(Point(cx, cy).buffer(CTR_R[0], 64))
+    cut.append(box(cx - 6.5, L.FUSE_TOP_Y + 3.0, cx + 8.5, L.FUSE_TOP_Y + 27.0))   # centre silk window
+    web = web.difference(unary_union(cut))
     bosses = [(hx, hy) for hx, hy in L.FIRTREE_HOLES
               if not unary_union([fin, rail]).buffer(-0.01).contains(Point(hx, hy).buffer(L.FIRTREE_D / 2 - 0.05))]
-    return fin, rail, bosses
+    return fin, rail, rib, web, bosses
 
 
 def poly_solid(poly, z0, h):
@@ -133,8 +166,9 @@ def peg(x, y):
 
 
 def build():
-    fin, rail, bosses = plan()
+    fin, rail, rib, web, bosses = plan()
     body = poly_solid(fin, 0, FIN_H).union(poly_solid(rail, 0, RAIL_H))
+    body = body.union(poly_solid(rib, 0, RIB_H)).union(poly_solid(web, 0, WEB_T))
     for hx, hy in bosses:
         body = body.union(cq.Workplane("XY").circle(BOSS_R).extrude(BOSS_H).translate((hx, by(hy), 0)))
     cx, cy = L.CENTER_HOLE
