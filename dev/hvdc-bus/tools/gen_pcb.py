@@ -134,8 +134,13 @@ class Board:
         s.SetLayer(pcbnew.Edge_Cuts)
         s.SetWidth(mm(0.1))
         self.b.Add(s)
-        for cx, cy, vert in L.SLOTS:
-            self.slot(cx, cy, vert)
+        for i, (x, y) in enumerate(L.FIRTREE_HOLES):    # divider pegs: drilled, not routed
+            fp = pcbnew.FootprintLoad(LIB, "NPTH_FirTree_3mm")
+            fp.SetFPID(pcbnew.LIB_ID("HVDCBus", "NPTH_FirTree_3mm"))
+            fp.SetReference(f"FT{i+1}")
+            fp.SetValue("FT")
+            fp.SetPosition(V(x, y))
+            self.b.Add(fp)
 
     def slot(self, cx, cy, vert):
         """Routed oblong slot SLOT_W x SLOT_L on Edge.Cuts (two lines + two arcs)."""

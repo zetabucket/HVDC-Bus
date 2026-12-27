@@ -147,11 +147,9 @@ def main():
         small = Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
         layer = Image.new("RGB", (W, H), col.get(net, (190, 170, 120)))
         img.paste(layer, (pad, pad), small.point(lambda v: 255 if v > 127 else 0))
-    for cx_, cy_, vert in L.SLOTS:
-        hw, hl = L.SLOT_W / 2 * P, L.SLOT_L / 2 * P
-        rx, ry = (hw, hl) if vert else (hl, hw)
-        d.rounded_rectangle([pad + cx_ * P - rx, pad + cy_ * P - ry, pad + cx_ * P + rx, pad + cy_ * P + ry],
-                            radius=hw, fill=(60, 60, 60))
+    for cx_, cy_ in L.FIRTREE_HOLES:
+        r = L.FIRTREE_D / 2 * P
+        d.ellipse([pad + cx_ * P - r, pad + cy_ * P - r, pad + cx_ * P + r, pad + cy_ * P + r], fill=(60, 60, 60))
     for x, y in L.HOLES:
         r = L.HOLE_D / 2 * P
         d.ellipse([pad + x * P - r, pad + y * P - r, pad + x * P + r, pad + y * P + r], fill=(60, 60, 60))
