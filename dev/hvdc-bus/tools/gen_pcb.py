@@ -154,6 +154,43 @@ class Board:
             s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
 
 
+def add_logo(bd, cx, cy, size, layer=pcbnew.F_SilkS):
+    """Sad-fumo line art (tools/fumo_art.py, shared with LVDC-BUS) as filled silkscreen
+    polygons, size mm square, centred on (cx, cy)."""
+    import cv2
+    import fumo_art
+    img = fumo_art.draw(8.0)
+    _, img = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)
+    k = size / img.shape[0]
+    cs, hier = cv2.findContours(img, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    hier = hier[0]
+
+    def poly(c):
+        c = cv2.approxPolyDP(c, 1.5, True)[:, 0, :]
+        p = pcbnew.SHAPE_POLY_SET()
+        p.NewOutline()
+        for px, py in c:
+            p.Append(mm(float(cx + px * k - size / 2)), mm(float(cy + py * k - size / 2)))
+        return p
+
+    for i, c in enumerate(cs):
+        if hier[i][3] != -1 or cv2.contourArea(c) < 20:
+            continue
+        ps = poly(c)
+        j = hier[i][2]
+        while j != -1:
+            if cv2.contourArea(cs[j]) > 20:
+                ps.BooleanSubtract(poly(cs[j]), pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+            j = hier[j][0]
+        ps.Fracture(pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+        sh = pcbnew.PCB_SHAPE(bd.b, pcbnew.SHAPE_T_POLY)
+        sh.SetPolyShape(ps)
+        sh.SetFilled(True)
+        sh.SetWidth(0)
+        sh.SetLayer(layer)
+        bd.b.Add(sh)
+
+
 def build():
     bd = Board()
     bd.edge()
@@ -207,8 +244,14 @@ def build():
     # Label block in the top-right corner, over the HV- band, left of the corner screw.
     lx = W - L.HOLE_INSET - L.HOLE_KEEP_R - 23.0
     bd.silk(lx, 7.4, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
-    bd.silk(lx, 10.4, "HVDC-BUS v0.1   M5 2.5 N*m / M4 2.8 N*m", 1.1, bold=False)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 25.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
+    bd.silk(lx, 10.4, "M5 2.5 N*m / M4 2.8 N*m", 1.1, bold=False)
+    # Board name, revision and the sad fumo (same artwork as LVDC-BUS, tools/fumo_art.py)
+    ly = (L.NEG_BAND_Y0 + L.NEG_BAND_Y1) / 2
+    lgx = L.CH_X[0] + 8.0
+    add_logo(bd, lgx, ly, L.LOGO_MM)
+    bd.silk(lgx + L.LOGO_MM / 2 + 12.0, ly - 1.6, L.BOARD_NAME, 2.4)
+    bd.silk(lgx + L.LOGO_MM / 2 + 12.0, ly + 2.0, L.BOARD_REV, 1.5)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 25.0, f"{L.BOARD_NAME}  {L.BOARD_REV}", 2.0, pcbnew.B_SilkS)
     bd.silk(W / 2, L.CENTER_HOLE[1] + 28.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
 

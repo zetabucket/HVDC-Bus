@@ -87,7 +87,8 @@ HOLE_INSET = 6.0
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
-CH_X0 = 20.0             # channel A centre: A- pads clear the top-left perimeter slot by 1.5
+CH_X0 = 25.0             # channel A centre: 5 mm more room between fuse A and the input
+                         # terminals (Shawn 2026-12-26); was 20.0 (A- pads vs the top-left slot)
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
 # ("move fuses to the right to get away from the - terminal"): the output-side
@@ -99,7 +100,7 @@ _px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
 _dy = 0.9                                                  # pad bottom to screw centre, y
 BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2
 BOARD_H = 104.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
-CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
+CENTER_HOLE = ((FUSE_X[1] + FUSE_X[2]) / 2, BOARD_H / 2)   # centre screw midway between fuses B and C
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
          CENTER_HOLE]
@@ -153,6 +154,9 @@ BUS_JY = IN_POS_Y - 8.5              # HV+ leg top, just above J1's pads
 BUS_LEG = (IN_POS_X - CU_W / 2, IN_POS_X + CU_W / 2)   # HV+ leg x span
 BUS_X1 = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2 + 0.25   # HV+ band ends at D's bus pads
 NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
+BOARD_NAME = "HVBussy"
+BOARD_REV = "SAMPLE A"
+LOGO_MM = 9.0                        # sad fumo logo size on the HV- band
 CU_FILLET = 2.0                      # copper pour corner fillet radius
 
 # ---------------------------------------------------------------- divider slots
