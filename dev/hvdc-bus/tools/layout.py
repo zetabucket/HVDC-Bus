@@ -127,7 +127,8 @@ OUT_Y0 = NEG_BAND_Y1 + HV_CLR        # OUT top edge, 2.5 below the HV- band
 OUT_Y = OUT_Y0 + OUT_HY["M5"]        # output terminal row: + M5 pads start at OUT_Y0 (26.0)
 NEG_TOOTH_Y1 = OUT_Y + OUT_HY["M4"] + 0.15   # HV- tooth bottom edge (covers the M4 pads)
 NEG_TOOTH = (-13.3, -2.7)            # tooth x span relative to the channel centre (M4 pads -13.1..-2.9)
-NEG_STRIP_X1 = 2.5 + CU_W            # HV- left strip right edge
+NEG_STRIP_X0 = 12.0 - CU_W / 2      # HV- strip x span: centred on J2, in line with the HV+ leg
+NEG_STRIP_X1 = 12.0 + CU_W / 2
 
 _m4_hy = M4_LEG_DY / 2 + M4_PAD[1] / 2                 # unrotated M4 pads reach 5.1 in y
 # Output-side fuse terminal: its silk outline clears the + M5 terminal's above it
@@ -142,9 +143,9 @@ OUT_Y1 = FUSE_TOP_Y + _m4_hy + 0.15  # OUT bottom edge (covers the fuse terminal
 BUS_Y0 = FUSE_BOT_Y - _m4_hy         # HV+ band: the bus-side fuse pad row (10.2 wide)
 BUS_Y1 = FUSE_BOT_Y + _m4_hy
 
-IN_X = 7.0                           # J2 (HV-): turned 90 deg, pads span +-4.5 in x
+IN_POS_X = 12.0                      # J1 (HV+) and J2 (HV-) in one column (per Shawn 2026-12-26),
+IN_X = IN_POS_X                      # right of the left perimeter slots; turned 90 deg, pads +-4.5 in x
 IN_ROT = 90
-IN_POS_X = 12.0                      # J1 (HV+): right of the left perimeter slot, on the HV+ leg
 IN_POS_Y = BUS_Y0 - 7.5              # J1 sits just above the HV+ band
 IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
 NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
