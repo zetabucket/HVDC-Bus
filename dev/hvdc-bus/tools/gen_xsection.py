@@ -1,0 +1,186 @@
+"""Copper cross-section map -> docs/hvdc_bus_xsection.png, plus a table on stdout.
+
+Measures the real zone fills (and pads, less their drill holes) of kicad/hvdc_bus.kicad_pcb
+along cut lines through every bus bar, and finds the narrowest neck through each bend
+by casting rays from the bend's inner corner. Ampacity is IPC-2221 for outer layers,
+both layers of 2 oz copper in parallel (every net is poured the same on F.Cu and B.Cu).
+Run after gen_pcb.py.
+"""
+import math
+import os
+
+import numpy as np
+import pcbnew
+from PIL import Image, ImageDraw, ImageFont
+
+import layout as L
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PCB = os.path.normpath(os.path.join(HERE, "..", "kicad", "hvdc_bus.kicad_pcb"))
+OUT = os.path.normpath(os.path.join(HERE, "..", "docs", "hvdc_bus_xsection.png"))
+S = 20                       # raster px/mm for measuring
+CU_MIL = 2.76                # 2 oz = 70 um
+NETS = ["HV_P", "HV_N", "OUT_A", "OUT_B", "OUT_C", "OUT_D"]
+
+
+def amps(w_mm, dt):
+    a = w_mm / 0.0254 * CU_MIL
+    return 2 * 0.048 * dt ** 0.44 * a ** 0.725       # two outer layers
+
+
+def raster(b):
+    W, H = int(L.BOARD_W * S) + 1, int(L.BOARD_H * S) + 1
+    masks = {}
+    for net in NETS:
+        img = Image.new("1", (W, H), 0)
+        d = ImageDraw.Draw(img)
+        for z in b.Zones():
+            if z.GetNetname() != net or not z.IsOnLayer(pcbnew.F_Cu):
+                continue
+            ps = z.GetFilledPolysList(pcbnew.F_Cu)
+            for i in range(ps.OutlineCount()):
+                o = ps.Outline(i)
+                d.polygon([(o.CPoint(j).x / 1e6 * S, o.CPoint(j).y / 1e6 * S) for j in range(o.PointCount())], fill=1)
+        for fp in b.GetFootprints():
+            for p in fp.Pads():
+                if p.GetNetname() != net:
+                    continue
+                sh = pcbnew.SHAPE_POLY_SET()
+                p.TransformShapeToPolygon(sh, pcbnew.F_Cu, 0, pcbnew.FromMM(0.01))
+                for i in range(sh.OutlineCount()):
+                    o = sh.Outline(i)
+                    d.polygon([(o.CPoint(j).x / 1e6 * S, o.CPoint(j).y / 1e6 * S) for j in range(o.PointCount())], fill=1)
+        for fp in b.GetFootprints():          # drill holes carry no plane current
+            for p in fp.Pads():
+                if p.GetNetname() != net:
+                    continue
+                c, ds = p.GetPosition(), p.GetDrillSize()
+                rx, ry = ds.x / 2e6 * S, ds.y / 2e6 * S
+                if abs(p.GetOrientationDegrees()) % 180 == 90:
+                    rx, ry = ry, rx
+                cx, cy = c.x / 1e6 * S, c.y / 1e6 * S
+                d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=0)
+        masks[net] = np.array(img, bool)
+    return masks
+
+
+def cut(m, p0, p1):
+    """Copper length (mm) of net mask m along segment p0-p1."""
+    n = int(math.dist(p0, p1) * S * 2) + 1
+    xs = np.linspace(p0[0], p1[0], n) * S
+    ys = np.linspace(p0[1], p1[1], n) * S
+    hit = m[ys.round().astype(int).clip(0, m.shape[0] - 1), xs.round().astype(int).clip(0, m.shape[1] - 1)]
+    return hit.sum() / (n - 1) * math.dist(p0, p1)
+
+
+def neck(m, corner, a0, a1, r=25.0):
+    """Narrowest ray from a bend's inner corner to the far edge of the copper, over angles
+    a0..a1 (deg, y down). Returns (width, end point)."""
+    best = (1e9, None)
+    for a in np.arange(a0, a1 + 0.1, 1.0):
+        dx, dy = math.cos(math.radians(a)), math.sin(math.radians(a))
+        n = int(r * S * 2)
+        run = 0.0
+        end = corner
+        started = False
+        for k in range(1, n):
+            x, y = corner[0] + dx * k / (2 * S), corner[1] + dy * k / (2 * S)
+            xi, yi = int(round(x * S)), int(round(y * S))
+            inside = 0 <= yi < m.shape[0] and 0 <= xi < m.shape[1] and m[yi, xi]
+            if inside:
+                started = True
+                end = (x, y)
+            elif started:
+                break
+        w = math.dist(corner, end)
+        if started and w < best[0]:
+            best = (w, end)
+    return best
+
+
+def cuts():
+    fx, cx = L.FUSE_X, L.CH_X
+    c = []   # (label, net, kind, geometry, current path)
+    c.append(("HV- strip to J2", "HV_N", "line", ((0, 36.0), (L.NEG_STRIP_X1 + 4, 36.0)), "all returns"))
+    c.append(("HV- bend at top-left screw", "HV_N", "neck",
+              ((cx[0] + L.NEG_TOOTH[1], L.NEG_BAND_Y1), 180, 270), "B+C+D returns"))
+    c.append(("HV- band", "HV_N", "line", (((cx[0] + cx[1]) / 2 - 8, 0), ((cx[0] + cx[1]) / 2 - 8, L.OUT_Y0)), "B+C+D returns"))
+    c.append(("HV- tooth", "HV_N", "line", ((cx[1] - 16, L.NEG_BAND_Y1 + 1.5), (cx[1], L.NEG_BAND_Y1 + 1.5)), "one channel"))
+    c.append(("Output bar", "OUT_B", "line", ((fx[1] - 8, 33.6), (fx[1] + 8, 33.6)), "one channel"))
+    c.append(("HV+ leg from J1", "HV_P", "line", ((0, L.BUS_JY + 0.8), (L.BUS_LEG[1] + 4, L.BUS_JY + 0.8)), "all loads"))
+    c.append(("HV+ bend at bottom-left screw", "HV_P", "neck", ((L.BUS_LEG[1], L.BUS_Y0), 90, 180), "all loads"))
+    c.append(("HV+ band", "HV_P", "line", (((fx[0] + fx[1]) / 2, L.BUS_Y0 - 3), ((fx[0] + fx[1]) / 2, L.BUS_Y1 + 3)), "B+C+D loads"))
+    c.append(("HV+ band through fuse A's terminal holes", "HV_P", "line",
+              ((fx[0] + L.M4_LEG_DX / 2, L.BUS_Y0 - 3), (fx[0] + L.M4_LEG_DX / 2, L.BUS_Y1 + 3)), "B+C+D loads (legs carry some)"))
+    return c
+
+
+def main():
+    b = pcbnew.LoadBoard(PCB)
+    masks = raster(b)
+    rows = []
+    for label, net, kind, geo, path in cuts():
+        m = masks[net]
+        if kind == "line":
+            p0, p1 = geo
+            w = cut(m, p0, p1)
+            seg = (p0, p1)
+        else:
+            corner, a0, a1 = geo
+            w, end = neck(m, corner, a0, a1)
+            seg = (corner, end)
+        rows.append((label, net, w, [amps(w, t) for t in (10, 20, 30)], path, seg, kind))
+
+    print(f"{'Section':42s} {'width mm':>8s}  {'10C':>5s} {'20C':>5s} {'30C':>5s}  carries")
+    for label, net, w, a, path, _, _ in sorted(rows, key=lambda r: r[2]):
+        print(f"{label:42s} {w:8.1f}  {a[0]:5.0f} {a[1]:5.0f} {a[2]:5.0f}  {path}")
+
+    # ---- picture: copper by net, cut lines coloured by width
+    P = 8
+    W, H = int(L.BOARD_W * P), int(L.BOARD_H * P)
+    pad = 40
+    img = Image.new("RGB", (W + 2 * pad, H + 2 * pad + 150), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([pad, pad, pad + W, pad + H], fill=(232, 236, 228), outline=(90, 90, 90), width=2)
+    col = {"HV_P": (205, 120, 110), "HV_N": (120, 140, 200)}
+    for net, m in masks.items():
+        small = Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
+        layer = Image.new("RGB", (W, H), col.get(net, (190, 170, 120)))
+        img.paste(layer, (pad, pad), small.point(lambda v: 255 if v > 127 else 0))
+    for cx_, cy_, vert in L.SLOTS:
+        hw, hl = L.SLOT_W / 2 * P, L.SLOT_L / 2 * P
+        rx, ry = (hw, hl) if vert else (hl, hw)
+        d.rounded_rectangle([pad + cx_ * P - rx, pad + cy_ * P - ry, pad + cx_ * P + rx, pad + cy_ * P + ry],
+                            radius=hw, fill=(60, 60, 60))
+    for x, y in L.HOLES:
+        r = L.HOLE_D / 2 * P
+        d.ellipse([pad + x * P - r, pad + y * P - r, pad + x * P + r, pad + y * P + r], fill=(60, 60, 60))
+    try:
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf", 15)
+        small_f = ImageFont.truetype("DejaVuSans.ttf", 15)
+    except OSError:
+        font = small_f = ImageFont.load_default()
+    wmin = min(r[2] for r in rows)
+    for i, (label, net, w, a, path, seg, kind) in enumerate(rows):
+        hot = w < wmin + 1.0
+        c = (220, 20, 20) if hot else (20, 120, 40)
+        (x0, y0), (x1, y1) = seg
+        d.line([pad + x0 * P, pad + y0 * P, pad + x1 * P, pad + y1 * P], fill=c, width=5)
+        tx, ty = pad + (x0 + x1) / 2 * P, pad + (y0 + y1) / 2 * P
+        d.ellipse([tx - 13, ty - 13, tx + 13, ty + 13], fill=c, outline=(255, 255, 255), width=2)
+        d.text((tx, ty), str(i + 1), fill=(255, 255, 255), font=font, anchor="mm")
+    y = pad + H + 18
+    d.text((pad, y), "Narrowest copper per section (both layers, 2 oz). Ampacity IPC-2221 outer layers at 10 / 20 / 30 C rise.",
+           fill=(0, 0, 0), font=small_f)
+    for i, (label, net, w, a, path, seg, kind) in enumerate(rows):
+        hot = w < wmin + 1.0
+        yy = y + 24 + (i % 5) * 22
+        xx = pad + (i // 5) * (W // 2)
+        d.text((xx, yy), f"{i+1}. {label}: {w:.1f} mm, {a[0]:.0f}/{a[1]:.0f}/{a[2]:.0f} A",
+               fill=(200, 0, 0) if hot else (0, 0, 0), font=font if hot else small_f)
+    img.save(OUT)
+    print("xsection ->", OUT)
+
+
+if __name__ == "__main__":
+    main()
