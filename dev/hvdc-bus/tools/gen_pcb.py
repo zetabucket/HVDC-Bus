@@ -237,23 +237,24 @@ def build():
     # Silk
     for i, (ch, x) in enumerate(zip(L.CH_NAMES, L.CH_X)):
         name, duty, fuse = N.CHANNELS[ch]
-        bd.silk(x + 0.3, L.OUT_Y - 8.6, ch, 3.0)          # between its - and + terminals
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 8.6, "+ M5", 1.5)
-        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 8.6, "- M4", 1.5)
-        mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2 - 6.0   # clear of the centre screw
-        bd.silk(L.FUSE_X[i] + 9.0, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
-        bd.silk(L.FUSE_X[i] + 11.2, mid, fuse, 1.1, bold=False, rot=90)
-    bd.silk(L.IN_POS_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
-    bd.silk(L.IN_X + 6.3, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
-    # Label block in the top-right corner, over the HV- band, left of the corner screw.
-    # top strip: warning in the middle, name / revision / sad fumo (fumo_art.py, shared
-    # with LVDC-BUS) to its right
-    bd.silk(L.CH_X[1] + 10.0, 5.6, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
-    bd.silk(L.CH_X[1] + 10.0, 8.4, "M5 2.5 N*m / M4 2.8 N*m", 1.1, bold=False)
-    lgx = L.CH_X[3] - 18.0
-    add_logo(bd, lgx, 6.6, L.LOGO_MM)
-    bd.silk(lgx + 14.0, 5.0, L.BOARD_NAME, 2.4)
-    bd.silk(lgx + 14.0, 8.6, L.BOARD_REV, 1.5)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 8.6, "+", 2.0)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 8.6, "-", 2.0)
+        # fuse label above its channel's output terminals
+        bd.silk(x + 0.3, 6.6, f"F{i+1}  {ch}: {name}", 1.3)
+        bd.silk(x + 0.3, 8.8, fuse, 1.0, bold=False)
+    bd.silk(L.IN_POS_X - 6.6, L.IN_POS_Y - 3.0, "HV+ IN", 1.5, rot=90)   # edge side, clear of the perimeter hole
+    bd.silk(L.IN_X - 6.6, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
+    # Main block in the middle of the board, between fuses B and C above the centre
+    # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.
+    mx = L.CENTER_HOLE[0]
+    y0 = L.FUSE_TOP_Y + 8.5
+    bd.silk(mx, y0, L.BOARD_NAME, 2.2)
+    bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3)
+    add_logo(bd, mx, y0 + 8.0, 8.0)
+    bd.silk(mx, y0 + 14.2, "DANGER", 1.4)
+    bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.4)
+    bd.silk(mx, y0 + 18.2, "500 V DC", 1.4)
+    bd.silk(mx, y0 + 20.0, "M5 2.5 N*m  M4 2.8 N*m", 0.9, bold=False)
     bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 4.0, f"{L.BOARD_NAME}  {L.BOARD_REV}", 2.0, pcbnew.B_SilkS)
     bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 0.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
