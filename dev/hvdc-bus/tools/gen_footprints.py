@@ -78,7 +78,7 @@ def main():
     s = head("ISO_Fuse_53", "Littelfuse 10EV ZXPISO bolt-down fuse outline, holes 53.0 apart",
              "board_only exclude_from_pos_files exclude_from_bom")
     p = L.FUSE_PITCH
-    s += text("reference", "REF**", 7.5, -p / 2 - 3, "F.SilkS", 1.2)
+    s += text("reference", "REF**", 7.5, -p / 2 - 3, "F.Fab", 1.2)   # the F-number is in the board silk label
     s += text("value", "fuse", 7.5, -p / 2 + 3, "F.Fab", 1.0)
     bl, bd = L.FUSE_BODY
     s += rect("F.SilkS", -bd / 2, -p / 2 - bl / 2, bd / 2, -p / 2 + bl / 2, 0.15)

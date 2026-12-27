@@ -91,7 +91,7 @@ CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Centre screw sits midway between B and C; with four equal channels the board is
 # then symmetric about it, so the right margin equals CH_X0.
 BOARD_W = CH_X[1] + CH_X[2]
-BOARD_H = 97.0                       # fuse bus-side pads + 2.5 mm edge clearance
+BOARD_H = 101.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
 CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
@@ -106,17 +106,21 @@ HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
 #   OUT : per channel, an L from the output-side fuse terminal up to the + (M5)
 #         output terminal, which sits to the RIGHT of that channel's - terminal.
 #   HV+ : a band along the bottom edge from J1 through every bus-side fuse terminal.
-OUT_Y = 20.0                         # output terminal row (overrides the value above)
-NEG_BAND_Y1 = OUT_Y - 7.0            # HV- top band bottom edge (band is 10.5 mm wide)
-NEG_TOOTH_Y1 = OUT_Y + 5.0           # HV- tooth bottom edge (covers the M4 pads, +-4.5)
-NEG_TOOTH = (-14.0, -1.5)            # tooth x span relative to the channel centre
+OUT_ROT = 90                         # output terminals turned 90 deg: legs run along y, so a
+                                     # divider slot fits between neighbouring terminals
+OUT_HX = {"M5": M5_LEG_DY / 2 + M5_PAD[1] / 2, "M4": M4_LEG_DY / 2 + M4_PAD[1] / 2}   # 4.5 / 5.1
+OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.65 / 6.25
+OUT_Y = 22.0                         # output terminal row (overrides the value above)
+OUT_Y0 = OUT_Y - OUT_HY["M5"]        # OUT top edge, at the top of the + M5 pads
+NEG_BAND_Y1 = OUT_Y0 - HV_CLR        # HV- top band bottom edge (band is 10.35 mm wide)
+NEG_TOOTH_Y1 = OUT_Y + OUT_HY["M4"] + 0.15   # HV- tooth bottom edge (covers the M4 pads)
+NEG_TOOTH = (-13.3, -2.7)            # tooth x span relative to the channel centre (M4 pads -13.1..-2.9)
 NEG_STRIP_X1 = 12.0                  # HV- left strip right edge (J2 pads end at 11.5)
 
-FUSE_TOP_Y = 36.0                    # output-side terminal centre: clears the tooth by 2.5
+FUSE_TOP_Y = 36.5                    # output-side terminal centre: clears the tooth by 2.5
 FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre (89.0)
 OUT_LOW = (-6.75, 14.5)              # OUT lower part x span: fuse terminal pads, full-width neck
-OUT_UP = (1.5, 14.5)                 # OUT upper part x span (covers the + M5 pads)
-OUT_Y0 = OUT_Y - 4.5                 # OUT top edge: 2.5 below the HV- band
+OUT_UP = (3.3, 12.7)                 # OUT upper part x span (covers the + M5 pads 3.5..12.5)
 OUT_SPLIT = NEG_TOOTH_Y1 + 2.5       # where the L widens to the lower part
 OUT_Y1 = FUSE_TOP_Y + 7.0            # OUT bottom edge
 
@@ -124,13 +128,49 @@ BUS_Y0 = 74.0                        # HV+ bus band top edge (both layers)
 
 IN_X = 7.0                           # J1/J2 turned 90 deg: pads span +-4.5 in x
 IN_ROT = 90
-IN_POS_Y = 77.0                      # HV+ input terminal centre: pads clear the corner screw
+IN_POS_Y = 71.5                      # HV+ input terminal centre: pads clear the left perimeter slot
 IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
 NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
 BUS_JY = IN_POS_Y - 8.5              # HV+ bus notch top, just above J1's pads
 BUS_X1 = CH_X[-1] + 7.5              # HV+ bus ends just past channel D's bus terminal
 NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
 CU_FILLET = 2.0                      # copper pour corner fillet radius
+
+# ---------------------------------------------------------------- divider slots
+# Routed slots (Edge.Cuts) for press-fit dielectric divider covers, per Shawn
+# 2026-12-26: 3 mm wide x 10 mm long. Copper keeps SLOT_CLR from a slot edge (the
+# board's copper-to-edge rule); the outer edge keeps EDGE_CLR by drawing the pours
+# inset. A slot is not a conductor, and the divider only lengthens creepage, so
+# the net-to-net 2.5 mm is unchanged.
+SLOT_W = 3.0
+SLOT_L = 10.0
+SLOT_CLR = 1.5
+PSLOT_IN = 3.5                       # perimeter slot centre from the board edge (2 mm web)
+PSLOT_A0 = HOLE_INSET + WASHER_D / 2 + 1.0   # perimeter slot starts just past the corner washer
+
+def _slots():
+    s = []   # (cx, cy, vertical)
+    # between every pair of neighbouring output terminals (- / + inside a channel,
+    # + / - between channels): centred in the gap between their pads
+    xs = []
+    for x in CH_X:
+        xs += [(x - OUT_PITCH / 2, "M4"), (x + OUT_PITCH / 2, "M5")]
+    for (xa, ta), (xb, tb) in zip(xs, xs[1:]):
+        s.append(((xa + OUT_HX[ta] + xb - OUT_HX[tb]) / 2, OUT_Y, True))
+    # between neighbouring fuses, at mid fuse
+    for xa, xb in zip(CH_X, CH_X[1:]):
+        s.append(((xa + xb) / 2, (FUSE_TOP_Y + FUSE_BOT_Y) / 2, True))
+    # perimeter, both edges beside every corner screw
+    a = PSLOT_A0 + SLOT_L / 2
+    for cx in (a, BOARD_W - a):
+        for cy in (PSLOT_IN, BOARD_H - PSLOT_IN):
+            s.append((cx, cy, False))
+    for cx in (PSLOT_IN, BOARD_W - PSLOT_IN):
+        for cy in (a, BOARD_H - a):
+            s.append((cx, cy, True))
+    return s
+
+SLOTS = _slots()
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,

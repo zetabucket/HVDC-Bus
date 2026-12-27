@@ -78,6 +78,12 @@ def face(b, cu, silk, flip):
     if flip:
         m = m.transpose(Image.FLIP_LEFT_RIGHT)
     img.paste(Image.new("RGB", (W, H), SILK), (0, 0), m.point(lambda v: 255 if v < 128 else 0))
+    for cx, cy, vert in L.SLOTS:      # routed divider slots, painted as through-holes
+        if flip:
+            cx = L.BOARD_W - cx
+        hw, hl = L.SLOT_W / 2 * S, L.SLOT_L / 2 * S
+        rx, ry = (hw, hl) if vert else (hl, hw)
+        d.rounded_rectangle([cx * S - rx, cy * S - ry, cx * S + rx, cy * S + ry], radius=hw, fill=HOLE)
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88)
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()

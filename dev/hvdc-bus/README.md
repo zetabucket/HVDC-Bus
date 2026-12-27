@@ -13,7 +13,7 @@ and HV- input, four individually fused outputs, nothing active.
 ## Floorplan
 | Item | Choice |
 |---|---|
-| Board | 139 x 97 mm, 2 layers, 2 oz, 1.6 mm FR4 |
+| Board | 139 x 101.5 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
@@ -39,7 +39,7 @@ Every net is poured identically on both layers, and HV+ and HV- copper never ove
 3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
 4. **Voltage rating.** The board is laid out for 500 V DC, which matches the fuses (10EV 500 V, MEV55C 550 V) and the 454 V RX-7 pack. It is not suitable for an 800 V system.
 5. **Fuse pitch 53.0 mm** so one footprint takes both the Mersen MEV55C-S and the Littelfuse 10EV ZXPISO. Mersen's slotted tabs take any pitch from 49.9 to 54.1 mm; Littelfuse gives 53.5 ±0.5 mm, so 53.0 suits both. The Mersen datasheet calls for an 8-32 or M4 bolt at 4.7 N*m, which is above the ST-303's 2.8 N*m rating: tighten to the terminal's limit, or find a terminal rated for 4.7 N*m.
-6. **Plastic divider (later).** A divider between each output's + and - terminals, and between channels, is planned. It can key into routed slots in the board, which would also add creepage distance; add them in `layout.py` when the divider is designed.
+6. **Press-fit divider covers.** 18 routed slots, each 3 x 10 mm, take press-fit dielectric dividers: 7 between neighbouring output terminals (between + and - in each channel, and between channels), 3 between the fuses, and 8 around the perimeter, two beside each corner screw. Positions are in `layout.SLOTS`. Copper stays 1.5 mm from a slot edge (the board's copper-to-edge rule); the outer edge keeps 2.5 mm. The output terminals are turned 90 deg so a slot fits between them. Check the divider design against these positions before ordering.
 7. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
 8. **Schematic.** None yet; the board is generated straight from `tools/netlist.py`.
 

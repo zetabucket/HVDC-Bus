@@ -31,7 +31,7 @@ class Board:
         self.b.SetCopperLayerCount(L.CU_LAYERS)
         ds = self.b.GetDesignSettings()
         ds.SetBoardThickness(mm(L.BOARD_T))
-        ds.m_CopperEdgeClearance = mm(L.EDGE_CLR)
+        ds.m_CopperEdgeClearance = mm(L.SLOT_CLR)   # divider slots; outer edge kept at EDGE_CLR by the pour outlines
         ds.m_HoleClearance = mm(0.3)
         ds.m_HoleToHoleMin = mm(0.5)
         ds.m_MinClearance = mm(0.3)
@@ -134,6 +134,24 @@ class Board:
         s.SetLayer(pcbnew.Edge_Cuts)
         s.SetWidth(mm(0.1))
         self.b.Add(s)
+        for cx, cy, vert in L.SLOTS:
+            self.slot(cx, cy, vert)
+
+    def slot(self, cx, cy, vert):
+        """Routed oblong slot SLOT_W x SLOT_L on Edge.Cuts (two lines + two arcs)."""
+        r, h = L.SLOT_W / 2, L.SLOT_L / 2 - L.SLOT_W / 2
+        def P(u, v):          # u along the slot, v across it
+            return V(cx + v, cy + u) if vert else V(cx + u, cy + v)
+        for a, b in (((-h, -r), (h, -r)), ((-h, r), (h, r))):
+            s = pcbnew.PCB_SHAPE(self.b)
+            s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            s.SetStart(P(*a)); s.SetEnd(P(*b))
+            s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
+        for k in (1, -1):
+            s = pcbnew.PCB_SHAPE(self.b)
+            s.SetShape(pcbnew.SHAPE_T_ARC)
+            s.SetArcGeometry(P(k * h, -r), P(k * (h + r), 0), P(k * h, r))
+            s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
 
 
 def build():
@@ -148,8 +166,8 @@ def build():
         bd.place(comps[f"XT{2*i+1}"], x, L.FUSE_BOT_Y)
         bd.place(comps[f"XT{2*i+2}"], x, L.FUSE_TOP_Y)
         bd.place(comps[f"F{i+1}"], x, L.FUSE_BOT_Y)
-        bd.place(comps[f"J{2*i+3}"], x + L.OUT_PITCH / 2, L.OUT_Y)   # + (M5), right
-        bd.place(comps[f"J{2*i+4}"], x - L.OUT_PITCH / 2, L.OUT_Y)   # - (M4), left
+        bd.place(comps[f"J{2*i+3}"], x + L.OUT_PITCH / 2, L.OUT_Y, L.OUT_ROT)   # + (M5), right
+        bd.place(comps[f"J{2*i+4}"], x - L.OUT_PITCH / 2, L.OUT_Y, L.OUT_ROT)   # - (M4), left
     for i, (x, y) in enumerate(L.HOLES):
         bd.place(comps[f"H{i+1}"], x, y)
         bd.keepout_circle(x, y, L.HOLE_KEEP_R)
@@ -178,20 +196,20 @@ def build():
     # Silk
     for i, (ch, x) in enumerate(zip(L.CH_NAMES, L.CH_X)):
         name, duty, fuse = N.CHANNELS[ch]
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y + 7.6, ch, 3.0)
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 7.8, "+ M5", 1.5)
-        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 7.8, "- M4", 1.5)
+        bd.silk(x + 0.3, L.OUT_Y - 8.6, ch, 3.0)          # between its - and + terminals
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 8.6, "+ M5", 1.5)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 8.6, "- M4", 1.5)
         mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
-        bd.silk(x + 9.5, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
-        bd.silk(x - 9.5, mid, fuse, 1.1, bold=False, rot=90)
+        bd.silk(x + 9.0, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
+        bd.silk(x + 11.2, mid, fuse, 1.1, bold=False, rot=90)
     bd.silk(L.IN_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
     bd.silk(L.IN_X + 6.3, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Label block in the top-right corner, over the HV- band, left of the corner screw.
     lx = W - L.HOLE_INSET - L.HOLE_KEEP_R - 23.0
-    bd.silk(lx, 5.0, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
-    bd.silk(lx, 8.4, "HVDC-BUS v0.1   M5 / M4 screws 2.8 N*m", 1.1, bold=False)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 11.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 14.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
+    bd.silk(lx, 7.4, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
+    bd.silk(lx, 10.4, "HVDC-BUS v0.1   M5 / M4 screws 2.8 N*m", 1.1, bold=False)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 19.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 22.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
 
 
