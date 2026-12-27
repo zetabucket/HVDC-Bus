@@ -92,27 +92,30 @@ def main():
     s += circle("F.Fab", 0, 0, 2.65, 0.1) + circle("F.Fab", 0, -p, 2.65, 0.1)
     save("ISO_Fuse_53", s)
 
-    # M4 mounting hole, non-plated, with the copper-free ring drawn on Fab/silk.
-    s = head("MountingHole_M4_HV", f"M4 NPTH, 9 mm washer + {L.HV_CLR} mm HV clearance ring",
+    # M4 mounting hole, plated, with a washer-size pad on both faces for the screw head and
+    # the mounting face (Shawn 2026-12-26): a hard, creep-free clamp face instead of bare
+    # laminate. No net (chassis through the screw); other copper keeps HV_CLR from the pad,
+    # which is the HOLE_KEEP_R ring.
+    s = head("MountingHole_M4_HV", f"M4 plated, {L.WASHER_D} mm pad for the washer, {L.HV_CLR} mm HV clearance ring",
              "exclude_from_pos_files exclude_from_bom")
-    s += (f'  (pad "" np_thru_hole circle (at 0 0) (size {f(L.HOLE_D)} {f(L.HOLE_D)}) '
-          f'(drill {f(L.HOLE_D)}) (layers "*.Cu" "*.Mask"))\n')
+    s += (f'  (pad "" thru_hole circle (at 0 0) (size {f(L.WASHER_D)} {f(L.WASHER_D)}) '
+          f'(drill {f(L.HOLE_D)}) (layers "*.Cu" "*.Mask") (clearance {f(L.HV_CLR)}))\n')
     s += text("reference", "REF**", 0, -6, "F.Fab", 1.0, hide=True)
     s += text("value", "M4", 0, 6, "F.Fab", 1.0, hide=True)
     s += circle("F.SilkS", 0, 0, L.WASHER_D / 2 + 0.3, 0.15)
     s += circle("F.Fab", 0, 0, L.HOLE_KEEP_R, 0.1)
     s += circle("F.CrtYd", 0, 0, L.WASHER_D / 2 + 0.5, 0.05)
     save("MountingHole_M4_HV", s)
-    # 3 mm plated, no-net hole for a divider snap peg; other copper keeps SLOT_CLR from the ring.
-    s = head("PTH_DividerPeg_3mm", f"plated 3 mm hole, no net, for a divider snap peg; copper {L.SLOT_CLR} mm clear",
+    # 3 mm NPTH for a divider snap peg; copper keeps SLOT_CLR from the hole.
+    s = head("NPTH_DividerPeg_3mm", f"3 mm NPTH for a divider snap peg, copper {L.SLOT_CLR} mm clear",
              "exclude_from_pos_files exclude_from_bom")
-    d, p = L.FIRTREE_D, L.FIRTREE_PAD
-    s += (f'  (pad "" thru_hole circle (at 0 0) (size {f(p)} {f(p)}) (drill {f(d)}) '
+    d = L.FIRTREE_D
+    s += (f'  (pad "" np_thru_hole circle (at 0 0) (size {f(d)} {f(d)}) (drill {f(d)}) '
           f'(layers "*.Cu" "*.Mask") (clearance {f(L.SLOT_CLR)}))\n')
     s += text("reference", "REF**", 0, -2.5, "F.Fab", 0.8, hide=True)
     s += text("value", "FT", 0, 2.5, "F.Fab", 0.8, hide=True)
-    s += circle("F.CrtYd", 0, 0, p / 2 + 0.25, 0.05)
-    save("PTH_DividerPeg_3mm", s)
+    s += circle("F.CrtYd", 0, 0, d / 2 + 0.25, 0.05)
+    save("NPTH_DividerPeg_3mm", s)
     print("footprints ->", OUT)
 
 

@@ -86,9 +86,8 @@ for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_top.png`). 
   at mid fuse, under the fuse bodies.
 - The web covers the copper pours: the IPC-2221 ampacity figures assume open air, so check the temperature rise at
   full current on SAMPLE A.
-- Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm divider holes, every one right under the edge rail
-  or a fin (no slim arms). The holes are plated (finished 3.0, 3.5 ring) but on no net: a hard, creep-free seat for
-  the barbs. Creepage across a floating ring counts as two legs of 1.5 mm each (IEC 60664-1, X = 1.0 mm at PD2).
+- Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm NPTH divider holes, every one right under the edge
+  rail or a fin (no slim arms).
 - Two walls between every pair of fuses and a full-height bottom rail: each fuse sits in its own channel, so a
   dropped fuse screw can't leave it.
 - 3 deg draft on every moulded wall (2 mm nominal at mid height: about 3.0 at the root, 1.0 at the top of a fin);
@@ -100,3 +99,9 @@ for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_top.png`). 
 741 vias, 0.3 mm drill / 0.6 mm pad, tented, on a 3 mm grid, stitching the top and bottom pour of every net
 (HV- 370, HV+ 303, OUT_x 14-18 each). `gen_pcb.add_thermal_vias()` places one wherever both layers' fill of its net
 cover it with 0.3 mm to spare and it keeps 0.5 mm from every pad.
+
+## Mounting holes
+
+The five M4 holes are plated (4.3 finished) with a 9 mm pad on both faces, the size of the DIN 125 washer, for a hard
+clamp face that won't creep like bare laminate. No net: the pad is at chassis potential through the screw. HV copper
+keeps 2.5 mm from the pad (the 7.0 mm keep-out radius).

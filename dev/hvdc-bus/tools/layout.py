@@ -226,13 +226,7 @@ SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long eac
 # the divider's centre, in place of a routed slot (cheaper: drilled, not milled;
 # Shawn 2026-12-26).
 FIRTREE_D = 3.0
-# The divider holes are plated (finished 3.0) but tied to no net, per Shawn 2026-12-26:
-# the copper barrel and HASL ring give the snap-peg barbs a hard seat that does not
-# creep the way bare laminate does. Each ring is a floating conductor; where one sits
-# in the gap between two nets, creepage is counted across it as two insulating legs
-# (IEC 60664-1 sec. 6.2: each leg >= X = 1.0 mm at pollution degree 2), here
-# SLOT_CLR + SLOT_CLR = 3.0 >= HV_CLR.
-FIRTREE_PAD = 3.5         # ring 0.25 wide (JLC min annular ring 0.15-0.25)
+# Bare (unplated) holes, per Shawn 2026-12-26; the M4 mounting holes are the plated ones.
 FIRTREE_HOLES = [(cx, cy) for cx, cy, v in SLOTS]
 assert BOARD_H >= BUS_Y1 + SLOT_CLR + PSLOT_IN + SLOT_W / 2, "bottom slots hit the bus pads"
 assert abs(BOARD_H - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"

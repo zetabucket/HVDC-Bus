@@ -135,8 +135,8 @@ class Board:
         s.SetWidth(mm(0.1))
         self.b.Add(s)
         for i, (x, y) in enumerate(L.FIRTREE_HOLES):    # divider pegs: drilled, not routed
-            fp = pcbnew.FootprintLoad(LIB, "PTH_DividerPeg_3mm")
-            fp.SetFPID(pcbnew.LIB_ID("HVDCBus", "PTH_DividerPeg_3mm"))
+            fp = pcbnew.FootprintLoad(LIB, "NPTH_DividerPeg_3mm")
+            fp.SetFPID(pcbnew.LIB_ID("HVDCBus", "NPTH_DividerPeg_3mm"))
             fp.SetReference(f"FT{i+1}")
             fp.SetValue("FT")
             fp.SetPosition(V(x, y))

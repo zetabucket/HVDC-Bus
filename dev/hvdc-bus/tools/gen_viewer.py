@@ -81,7 +81,7 @@ def face(b, cu, silk, flip):
     for cx, cy in L.FIRTREE_HOLES:   # divider peg holes, painted as through-holes
         if flip:
             cx = L.BOARD_W - cx
-        r = L.FIRTREE_PAD / 2 * S
+        r = L.FIRTREE_D / 2 * S
         d.ellipse([cx * S - r, cy * S - r, cx * S + r, cy * S + r], fill=HOLE)
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88)
