@@ -20,6 +20,8 @@ PCB = os.path.normpath(os.path.join(HERE, "..", "kicad", "hvdc_bus.kicad_pcb"))
 OUT = os.path.normpath(os.path.join(HERE, "..", "docs", "hvdc_bus_xsection.png"))
 S = 20                       # raster px/mm for measuring
 CU_MIL = 2.76                # 2 oz = 70 um
+CRIT = ("HV+", "HV- strip", "HV- bend")   # shared input/return paths: target >= TARGET_A
+TARGET_A = 100   # Shawn 2026-12-26; per-channel paths see <= 30 A
 RISES = (20, 30, 40)         # C rise; 155 Tg FR4 lets Shawn run 40 C (2026-12-26)
 NETS = ["HV_P", "HV_N", "OUT_A", "OUT_B", "OUT_C", "OUT_D"]
 
@@ -160,7 +162,7 @@ def main():
         font = small_f = ImageFont.load_default()
     wmin = min(r[2] for r in rows)
     for i, (label, net, w, a, path, seg, kind) in enumerate(rows):
-        hot = w < wmin + 1.0
+        hot = label.startswith(CRIT)
         c = (220, 20, 20) if hot else (20, 120, 40)
         (x0, y0), (x1, y1) = seg
         d.line([pad + x0 * P, pad + y0 * P, pad + x1 * P, pad + y1 * P], fill=c, width=5)
@@ -168,13 +170,14 @@ def main():
         d.ellipse([tx - 13, ty - 13, tx + 13, ty + 13], fill=c, outline=(255, 255, 255), width=2)
         d.text((tx, ty), str(i + 1), fill=(255, 255, 255), font=font, anchor="mm")
     y = pad + H + 18
-    d.text((pad, y), "Narrowest copper per section (both layers, 2 oz). Ampacity IPC-2221 outer layers at 20 / 30 / 40 C rise.",
+    d.text((pad, y), f"Red: shared input / return paths, target >= {TARGET_A} A. Green: per-channel paths (<= 30 A). "
+           "Narrowest copper, both layers 2 oz; IPC-2221 outer layers at 20 / 30 / 40 C rise.",
            fill=(0, 0, 0), font=small_f)
     for i, (label, net, w, a, path, seg, kind) in enumerate(rows):
-        hot = w < wmin + 1.0
+        hot = label.startswith(CRIT)
         yy = y + 24 + (i % 5) * 22
         xx = pad + (i // 5) * (W // 2)
-        d.text((xx, yy), f"{i+1}. {label}: {w:.1f} mm, {a[0]:.0f}/{a[1]:.0f}/{a[2]:.0f} A",
+        d.text((xx, yy), f"{i+1}. {label}: {w:.1f} mm, {a[0]:.0f}/{a[1]:.0f}/{a[2]:.0f} A" + ((" OK" if a[-1] >= TARGET_A else f" < {TARGET_A} A") if hot else ""),
                fill=(200, 0, 0) if hot else (0, 0, 0), font=font if hot else small_f)
     img.save(OUT)
     print("xsection ->", OUT)
