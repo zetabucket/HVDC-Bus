@@ -13,7 +13,7 @@ and HV- input, four individually fused outputs, nothing active.
 ## Floorplan
 | Item | Choice |
 |---|---|
-| Board | 152 x 108 mm, 2 layers, 2 oz, 1.6 mm FR4 |
+| Board | 139 x 97 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 9118535TD5 M5 PCB terminals (LCSC C47121895), 120 A, 2.8 N*m |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 9118535TD5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |

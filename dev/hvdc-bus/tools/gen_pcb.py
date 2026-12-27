@@ -140,8 +140,8 @@ def build():
     comps = {c["ref"]: c for c in N.components()}
     W, H, e = L.BOARD_W, L.BOARD_H, L.EDGE_CLR
 
-    bd.place(comps["J1"], L.IN_X, L.IN_POS_Y)
-    bd.place(comps["J2"], L.IN_X, L.IN_NEG_Y)
+    bd.place(comps["J1"], L.IN_X, L.IN_POS_Y, L.IN_ROT)
+    bd.place(comps["J2"], L.IN_X, L.IN_NEG_Y, L.IN_ROT)
     for i, x in enumerate(L.CH_X):
         bd.place(comps[f"XT{2*i+1}"], x, L.FUSE_BOT_Y)
         bd.place(comps[f"XT{2*i+2}"], x, L.FUSE_TOP_Y)
@@ -158,7 +158,9 @@ def build():
         bd.zone(pts, net, F, prio, name + "_top")
         bd.zone(pts, net, B, prio, name + "_bot")
 
-    both([(e, L.BUS_Y0), (W - e, L.BUS_Y0), (W - e, H - e), (e, H - e)], "HV_P", 1, "HV_P")
+    jy = L.NEG_STRIP_Y1 + L.HV_CLR + 0.5          # bus reaches up around J1's upper pads
+    both([(e, jy), (L.IN_X + 7.5, jy), (L.IN_X + 7.5, L.BUS_Y0), (W - e, L.BUS_Y0), (W - e, H - e), (e, H - e)],
+         "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
         lo, up = L.OUT_LOW, L.OUT_UP
         both([(x + up[0], L.OUT_Y0), (x + up[1], L.OUT_Y0), (x + up[1], L.OUT_SPLIT),
@@ -180,10 +182,12 @@ def build():
         mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
         bd.silk(x + 9.5, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
         bd.silk(x - 9.5, mid, fuse, 1.1, bold=False, rot=90)
-    bd.silk(L.IN_X, L.IN_POS_Y - 7.5, "HV+ IN", 1.8)
-    bd.silk(L.IN_X, L.IN_NEG_Y + 7.5, "HV- IN", 1.8)
-    bd.silk(W / 2, H - 9.0, "DANGER  HIGH VOLTAGE  500 V DC", 2.2)
-    bd.silk(W / 2, H - 5.5, "HVDC-BUS v0.1   M5 and M4 screws 2.8 N*m", 1.2, bold=False)
+    bd.silk(L.IN_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
+    bd.silk(L.IN_X + 6.3, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
+    # Label block in the top-right corner, over the HV- band, left of the corner screw.
+    lx = W - L.HOLE_INSET - L.HOLE_KEEP_R - 23.0
+    bd.silk(lx, 5.0, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
+    bd.silk(lx, 8.4, "HVDC-BUS v0.1   M5 / M4 screws 2.8 N*m", 1.1, bold=False)
     bd.silk(W / 2, L.CENTER_HOLE[1] + 11.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
     bd.silk(W / 2, L.CENTER_HOLE[1] + 14.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd

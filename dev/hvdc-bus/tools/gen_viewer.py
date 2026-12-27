@@ -90,10 +90,13 @@ def parts(b):
         p = fp.GetPosition()
         x, y = pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)
         name = fp.GetFPID().GetLibItemName().wx_str()
+        turned = abs(fp.GetOrientationDegrees()) % 180 == 90
         if name.startswith("SAMZO"):
-            out.append(dict(t="term", x=x, y=y, w=L.M5_BODY[0], d=L.M5_BODY[1], h=L.M5_H, m=5, ref=ref))
+            w, dd = L.M5_BODY[::-1] if turned else L.M5_BODY
+            out.append(dict(t="term", x=x, y=y, w=w, d=dd, h=L.M5_H, m=5, ref=ref))
         elif name.startswith("STEIPU"):
-            out.append(dict(t="term", x=x, y=y, w=L.M4_BODY[0], d=L.M4_BODY[1], h=L.M4_H, m=4, ref=ref))
+            w, dd = L.M4_BODY[::-1] if turned else L.M4_BODY
+            out.append(dict(t="term", x=x, y=y, w=w, d=dd, h=L.M4_H, m=4, ref=ref))
         elif name.startswith("ISO_Fuse"):
             out.append(dict(t="fuse", x=x, y=y - L.FUSE_PITCH / 2, pitch=L.FUSE_PITCH, z=L.M4_H,
                             body=38.1, dia=10.3, tab=10.0, len=L.FUSE_L, ref=ref, val=fp.GetValue()))

@@ -86,12 +86,12 @@ HOLE_INSET = 6.0
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
-CH_X0 = 28.0             # channel A centre: A+ pads clear the corner screw keep-out
+CH_X0 = 21.5             # channel A centre: OUT_A clears the HV- strip by 2.5
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Centre screw sits midway between B and C; with four equal channels the board is
 # then symmetric about it, so the right margin equals CH_X0.
 BOARD_W = CH_X[1] + CH_X[2]
-BOARD_H = 108.0
+BOARD_H = 97.0                       # fuse bus-side pads + 2.5 mm edge clearance
 CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
@@ -110,7 +110,7 @@ OUT_Y = 20.0                         # output terminal row (overrides the value 
 NEG_BAND_Y1 = OUT_Y - 7.0            # HV- top band bottom edge (band is 10.5 mm wide)
 NEG_TOOTH_Y1 = OUT_Y + 5.0           # HV- tooth bottom edge (covers the M4 pads, +-4.5)
 NEG_TOOTH = (-14.0, -1.5)            # tooth x span relative to the channel centre
-NEG_STRIP_X1 = 18.75                 # HV- left strip right edge
+NEG_STRIP_X1 = 12.0                  # HV- left strip right edge (J2 pads end at 11.5)
 NEG_STRIP_Y1 = 66.0                  # HV- left strip bottom edge
 
 FUSE_TOP_Y = 36.0                    # output-side terminal centre: clears the tooth by 2.5
@@ -121,11 +121,12 @@ OUT_Y0 = OUT_Y - 4.5                 # OUT top edge: 2.5 below the HV- band
 OUT_SPLIT = NEG_TOOTH_Y1 + 2.5       # where the L widens to the lower part
 OUT_Y1 = FUSE_TOP_Y + 7.0            # OUT bottom edge
 
-BUS_Y0 = 80.0                        # HV+ bus band top edge (both layers)
+BUS_Y0 = 74.0                        # HV+ bus band top edge (both layers)
 
-IN_X = 12.0
-IN_POS_Y = 87.0                      # HV+ input terminal centre
-IN_NEG_Y = 48.0                      # HV- input terminal centre, in the left strip
+IN_X = 7.0                           # J1/J2 turned 90 deg: pads span +-4.5 in x
+IN_ROT = 90
+IN_POS_Y = 77.0                      # HV+ input terminal centre: pads clear the corner screw
+IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,
