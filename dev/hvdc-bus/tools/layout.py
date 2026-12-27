@@ -198,13 +198,11 @@ def _slots():
 
 SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long each
 
-# Each divider is held by two drilled 3 mm NPTH holes for fir-tree (push-in) pegs, on
-# the divider's axis 7 mm apart, in place of a routed slot (cheaper: drilled, not
-# milled; Shawn 2026-12-26).
+# Each divider is held by one drilled 3 mm NPTH hole for a fir-tree (push-in) peg at
+# the divider's centre, in place of a routed slot (cheaper: drilled, not milled;
+# Shawn 2026-12-26).
 FIRTREE_D = 3.0
-FIRTREE_PITCH = 7.0
-FIRTREE_HOLES = [((cx, cy + s * FIRTREE_PITCH / 2) if v else (cx + s * FIRTREE_PITCH / 2, cy))
-                 for cx, cy, v in SLOTS for s in (-1, 1)]
+FIRTREE_HOLES = [(cx, cy) for cx, cy, v in SLOTS]
 assert BOARD_H >= BUS_Y1 + SLOT_CLR + PSLOT_IN + SLOT_W / 2, "bottom slots hit the bus pads"
 assert abs(BOARD_H - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
 
