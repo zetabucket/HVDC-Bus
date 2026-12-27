@@ -160,7 +160,7 @@ def build():
     comps = {c["ref"]: c for c in N.components()}
     W, H, e = L.BOARD_W, L.BOARD_H, L.EDGE_CLR
 
-    bd.place(comps["J1"], L.IN_X, L.IN_POS_Y, L.IN_ROT)
+    bd.place(comps["J1"], L.IN_POS_X, L.IN_POS_Y, L.IN_ROT)
     bd.place(comps["J2"], L.IN_X, L.IN_NEG_Y, L.IN_ROT)
     for i, x in enumerate(L.CH_X):
         fx = L.FUSE_X[i]
@@ -180,14 +180,13 @@ def build():
         bd.zone(pts, net, B, prio, name + "_bot")
 
     jy = L.BUS_JY                                  # bus reaches up around J1's upper pads
-    both([(e, jy), (L.IN_X + 7.5, jy), (L.IN_X + 7.5, L.BUS_Y0), (L.BUS_X1, L.BUS_Y0), (L.BUS_X1, H - e), (e, H - e)],
+    l0, l1 = L.BUS_LEG
+    both([(l0, jy), (l1, jy), (l1, L.BUS_Y0), (L.BUS_X1, L.BUS_Y0), (L.BUS_X1, L.BUS_Y1), (l0, L.BUS_Y1)],
          "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
-        lo, up = L.OUT_LOW, L.OUT_UP
-        both([(x + up[0], L.OUT_Y0), (x + up[1], L.OUT_Y0), (x + up[1], L.OUT_SPLIT),
-              (x + lo[1], L.OUT_SPLIT), (x + lo[1], L.OUT_Y1), (x + lo[0], L.OUT_Y1),
-              (x + lo[0], L.OUT_SPLIT), (x + up[0], L.OUT_SPLIT)], f"OUT_{ch}", 2, f"OUT_{ch}")
-    pts = [(e, L.NEG_STRIP_Y1), (e, e), (L.NEG_X1, e)]
+        o0, o1 = x + L.OUT_X[0], x + L.OUT_X[1]
+        both([(o0, L.OUT_Y0), (o1, L.OUT_Y0), (o1, L.OUT_Y1), (o0, L.OUT_Y1)], f"OUT_{ch}", 2, f"OUT_{ch}")
+    pts = [(e, L.NEG_STRIP_Y1), (e, L.NEG_BAND_Y0), (L.NEG_X1, L.NEG_BAND_Y0)]
     for x in reversed(L.CH_X):
         t0, t1 = x + L.NEG_TOOTH[0], x + L.NEG_TOOTH[1]
         pts += ([] if x == L.CH_X[-1] else [(t1, L.NEG_BAND_Y1)]) + [(t1, L.NEG_TOOTH_Y1), (t0, L.NEG_TOOTH_Y1), (t0, L.NEG_BAND_Y1)]
@@ -200,17 +199,17 @@ def build():
         bd.silk(x + 0.3, L.OUT_Y - 8.6, ch, 3.0)          # between its - and + terminals
         bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 8.6, "+ M5", 1.5)
         bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 8.6, "- M4", 1.5)
-        mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
+        mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2 - 4.0   # clear of J1's outline
         bd.silk(L.FUSE_X[i] - 9.0, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
         bd.silk(L.FUSE_X[i] - 11.2, mid, fuse, 1.1, bold=False, rot=90)
-    bd.silk(L.IN_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
+    bd.silk(L.IN_POS_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
     bd.silk(L.IN_X + 6.3, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Label block in the top-right corner, over the HV- band, left of the corner screw.
     lx = W - L.HOLE_INSET - L.HOLE_KEEP_R - 23.0
     bd.silk(lx, 7.4, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
     bd.silk(lx, 10.4, "HVDC-BUS v0.1   M5 2.5 N*m / M4 2.8 N*m", 1.1, bold=False)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 19.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 22.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 25.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
+    bd.silk(W / 2, L.CENTER_HOLE[1] + 28.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
 
 
