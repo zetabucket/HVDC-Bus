@@ -20,6 +20,7 @@ PCB = os.path.normpath(os.path.join(HERE, "..", "kicad", "hvdc_bus.kicad_pcb"))
 OUT = os.path.normpath(os.path.join(HERE, "..", "docs", "hvdc_bus_xsection.png"))
 S = 20                       # raster px/mm for measuring
 CU_MIL = 2.76                # 2 oz = 70 um
+RISES = (20, 30, 40)         # C rise; 155 Tg FR4 lets Shawn run 40 C (2026-12-26)
 NETS = ["HV_P", "HV_N", "OUT_A", "OUT_B", "OUT_C", "OUT_D"]
 
 
@@ -106,12 +107,11 @@ def cuts():
               ((cx[0] + L.NEG_TOOTH[1], L.NEG_BAND_Y1), 180, 270), "B+C+D returns"))
     c.append(("HV- band", "HV_N", "line", (((cx[0] + cx[1]) / 2 - 8, 0), ((cx[0] + cx[1]) / 2 - 8, L.OUT_Y0)), "B+C+D returns"))
     c.append(("HV- tooth", "HV_N", "line", ((cx[1] - 16, L.NEG_BAND_Y1 + 1.5), (cx[1], L.NEG_BAND_Y1 + 1.5)), "one channel"))
-    c.append(("Output bar", "OUT_B", "line", ((fx[1] - 8, 33.6), (fx[1] + 8, 33.6)), "one channel"))
-    c.append(("HV+ leg from J1", "HV_P", "line", ((0, L.BUS_JY + 0.8), (L.BUS_LEG[1] + 4, L.BUS_JY + 0.8)), "all loads"))
-    c.append(("HV+ bend at bottom-left screw", "HV_P", "neck", ((L.BUS_LEG[1], L.BUS_Y0), 90, 180), "all loads"))
-    c.append(("HV+ band", "HV_P", "line", (((fx[0] + fx[1]) / 2, L.BUS_Y0 - 3), ((fx[0] + fx[1]) / 2, L.BUS_Y1 + 3)), "B+C+D loads"))
+    c.append(("Output bar", "OUT_B", "line", ((cx[1] - 2, (L.OUT_Y + L.OUT_HY["M5"] + L.FUSE_TOP_Y - 5.1) / 2), (cx[1] + 18, (L.OUT_Y + L.OUT_HY["M5"] + L.FUSE_TOP_Y - 5.1) / 2)), "one channel"))
+    c.append(("HV+ beside J1", "HV_P", "line", ((L.BUS_LEG[1] + 1.5, L.BUS_TOP - 3), (L.BUS_LEG[1] + 1.5, L.BOARD_H)), "all loads"))
+    c.append(("HV+ between fuse terminals", "HV_P", "line", (((fx[0] + fx[1]) / 2 + 3, L.BUS_TOP - 3), ((fx[0] + fx[1]) / 2 + 3, L.BOARD_H)), "B+C+D loads"))
     c.append(("HV+ band through fuse A's terminal holes", "HV_P", "line",
-              ((fx[0] + L.M4_LEG_DX / 2, L.BUS_Y0 - 3), (fx[0] + L.M4_LEG_DX / 2, L.BUS_Y1 + 3)), "B+C+D loads (legs carry some)"))
+              ((fx[0] + L.M4_LEG_DX / 2, L.BUS_TOP - 3), (fx[0] + L.M4_LEG_DX / 2, L.BOARD_H)), "B+C+D loads (legs carry some)"))
     return c
 
 
@@ -129,9 +129,9 @@ def main():
             corner, a0, a1 = geo
             w, end = neck(m, corner, a0, a1)
             seg = (corner, end)
-        rows.append((label, net, w, [amps(w, t) for t in (10, 20, 30)], path, seg, kind))
+        rows.append((label, net, w, [amps(w, t) for t in RISES], path, seg, kind))
 
-    print(f"{'Section':42s} {'width mm':>8s}  {'10C':>5s} {'20C':>5s} {'30C':>5s}  carries")
+    print(f"{'Section':42s} {'width mm':>8s}  " + " ".join(f"{str(t) + 'C':>5s}" for t in RISES) + "  carries")
     for label, net, w, a, path, _, _ in sorted(rows, key=lambda r: r[2]):
         print(f"{label:42s} {w:8.1f}  {a[0]:5.0f} {a[1]:5.0f} {a[2]:5.0f}  {path}")
 
@@ -168,7 +168,7 @@ def main():
         d.ellipse([tx - 13, ty - 13, tx + 13, ty + 13], fill=c, outline=(255, 255, 255), width=2)
         d.text((tx, ty), str(i + 1), fill=(255, 255, 255), font=font, anchor="mm")
     y = pad + H + 18
-    d.text((pad, y), "Narrowest copper per section (both layers, 2 oz). Ampacity IPC-2221 outer layers at 10 / 20 / 30 C rise.",
+    d.text((pad, y), "Narrowest copper per section (both layers, 2 oz). Ampacity IPC-2221 outer layers at 20 / 30 / 40 C rise.",
            fill=(0, 0, 0), font=small_f)
     for i, (label, net, w, a, path, seg, kind) in enumerate(rows):
         hot = w < wmin + 1.0

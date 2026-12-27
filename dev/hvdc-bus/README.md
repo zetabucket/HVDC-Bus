@@ -13,7 +13,7 @@ and HV- input, four individually fused outputs, nothing active.
 ## Floorplan
 | Item | Choice |
 |---|---|
-| Board | 148.5 x 104.5 mm, 2 layers, 2 oz, 1.6 mm FR4 |
+| Board | 153.5 x 109.5 mm, 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 91165401D5 M5 PCB terminals (LCSC C54451086), 60 A, 2.5 N*m, 6.5 mm above the board |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 91165401D5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2, 6.2 mm above the board, so the M4 and M5 tops are level within 0.3 mm) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
@@ -28,10 +28,10 @@ and HV- input, four individually fused outputs, nothing active.
 
 ## Copper
 Every net is poured identically on both layers, and HV+ and HV- copper never overlap in plan, so no + / - pair is separated only by the 1.6 mm laminate.
-Each conductor is a bus bar about 10 mm wide (`layout.CU_W`) on both layers of 2 oz copper, widened only where it covers a terminal. By IPC-2221 (outer layers, both layers together) that is about 40 / 55 / 66 A at a 10 / 20 / 30 C rise.
-- **HV+ bus:** a 10.2 mm band through the bus-side fuse terminals, and a 10 mm leg up to J1.
-- **Fused outputs:** per channel, a straight 9.4 mm bar from the + (M5) terminal down to the output-side fuse terminal right below it.
-- **HV- return:** a 10 mm band along the top below the perimeter slots, a 10.6 mm tooth down onto every - (M4) terminal, and a 10 mm strip down the left edge to J2.
+Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills and writes `docs/hvdc_bus_xsection.png`. Ampacity is IPC-2221 (outer layers, both layers together); 155 Tg FR4 allows a 40 C rise.
+- **HV+ bus:** one pour from below the HV- strip to the bottom edge, J1 through every bus-side fuse terminal: at least 40 mm, about 213 A at a 40 C rise.
+- **Fused outputs:** per channel, a 16.4 mm bar from the + (M5) terminal down to the output-side fuse terminal, about 111 A at 40 C (the fuse and terminal limit first).
+- **HV- return:** a 15 mm band along the top below the perimeter holes, a 10.6 mm tooth onto every - (M4) terminal (pinched by the divider holes; one channel, about 81 A at 40 C), and a 15 mm strip down the left edge to J2: about 103 A at 40 C.
 - **Spacing (500 V design):** 2.5 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2, 301-500 V: 2.5 mm; IEC 60664-1 table F.4, printed wiring, pollution degree 2, 500 V: 2.5 mm). Copper is 2.5 mm from the board edge. The RX-7 pack peaks at 454 V.
 
 ## Open items (v0.1)

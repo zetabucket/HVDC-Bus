@@ -222,8 +222,7 @@ def build():
         bd.zone(pts, net, B, prio, name + "_bot")
 
     jy = L.BUS_JY                                  # bus reaches up around J1's upper pads
-    l0, l1 = L.BUS_LEG
-    both([(l0, jy), (l1, jy), (l1, L.BUS_Y0), (L.BUS_X1, L.BUS_Y0), (L.BUS_X1, L.BUS_Y1), (l0, L.BUS_Y1)],
+    both([(e, L.BUS_TOP), (L.BUS_X1, L.BUS_TOP), (L.BUS_X1, H - e), (e, H - e)],
          "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
         o0, o1 = x + L.OUT_X[0], x + L.OUT_X[1]

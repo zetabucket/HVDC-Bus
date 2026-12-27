@@ -87,7 +87,7 @@ HOLE_INSET = 6.0
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
-CH_X0 = 25.0             # channel A centre: 5 mm more room between fuse A and the input
+CH_X0 = 30.0             # channel A centre: 5 mm more room between fuse A and the input
                          # terminals (Shawn 2026-12-26); was 20.0 (A- pads vs the top-left slot)
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
@@ -99,7 +99,7 @@ FUSE_X = [x + FUSE_DX for x in CH_X]
 _px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
 _dy = 0.9                                                  # pad bottom to screw centre, y
 BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2
-BOARD_H = 104.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
+BOARD_H = 109.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
 CENTER_HOLE = ((FUSE_X[1] + FUSE_X[2]) / 2, BOARD_H / 2)   # centre screw midway between fuses B and C
 HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
@@ -123,13 +123,14 @@ OUT_ROT = 90                         # output terminals turned 90 deg: legs run 
 OUT_HX = {"M5": M5_LEG_DY / 2 + M5_PAD[1] / 2, "M4": M4_LEG_DY / 2 + M4_PAD[1] / 2}   # 4.5 / 5.1
 OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.95 / 6.25
 NEG_BAND_Y0 = 6.5                    # HV- band top: 1.5 below the top perimeter slots (2.0..5.0)
-NEG_BAND_Y1 = NEG_BAND_Y0 + CU_W     # HV- band bottom edge
+NEG_W = CU_W + 5.0                   # HV- return (band + strip) widened 5 mm (Shawn 2026-12-26)
+NEG_BAND_Y1 = NEG_BAND_Y0 + NEG_W    # HV- band bottom edge
 OUT_Y0 = NEG_BAND_Y1 + HV_CLR        # OUT top edge, 2.5 below the HV- band
 OUT_Y = OUT_Y0 + OUT_HY["M5"]        # output terminal row: + M5 pads start at OUT_Y0 (26.0)
 NEG_TOOTH_Y1 = OUT_Y + OUT_HY["M4"] + 0.15   # HV- tooth bottom edge (covers the M4 pads)
 NEG_TOOTH = (-13.3, -2.7)            # tooth x span relative to the channel centre (M4 pads -13.1..-2.9)
-NEG_STRIP_X0 = 12.0 - CU_W / 2      # HV- strip x span: centred on J2, in line with the HV+ leg
-NEG_STRIP_X1 = 12.0 + CU_W / 2
+NEG_STRIP_X0 = 7.0                   # HV- strip x span: from the left of J2's pads, NEG_W wide
+NEG_STRIP_X1 = NEG_STRIP_X0 + NEG_W
 
 _m4_hy = M4_LEG_DY / 2 + M4_PAD[1] / 2                 # unrotated M4 pads reach 5.1 in y
 # Output-side fuse terminal: its silk outline clears the + M5 terminal's above it
@@ -137,8 +138,8 @@ _m4_hy = M4_LEG_DY / 2 + M4_PAD[1] / 2                 # unrotated M4 pads reach
 _sil = lambda hx, hy: hy + 0.5                         # silk outline half-height from pad reach
 FUSE_TOP_Y = math.ceil((OUT_Y + _sil(0, OUT_HY["M5"]) + _sil(0, max(M4_BODY[1] / 2, _m4_hy)) + 0.2) * 2) / 2
 FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre
-OUT_X = (3.3, 12.7)                  # OUT bar x span rel. to the channel centre (covers the + M5
-                                     # pads 3.5..12.5; 1.5 from the divider slots either side)
+OUT_X = (NEG_TOOTH[1] + HV_CLR, CH_PITCH + NEG_TOOTH[0] - HV_CLR)   # OUT bar x span rel. to the
+                                     # channel centre: 2.5 from the HV- teeth either side (16.4 wide)
 OUT_Y1 = FUSE_TOP_Y + _m4_hy + 0.15  # OUT bottom edge (covers the fuse terminal pads)
 
 BUS_Y0 = FUSE_BOT_Y - _m4_hy         # HV+ band: the bus-side fuse pad row (10.2 wide)
@@ -148,7 +149,7 @@ IN_POS_X = 12.0                      # J1 (HV+) and J2 (HV-) in one column (per 
 IN_X = IN_POS_X                      # right of the left perimeter slots; turned 90 deg, pads +-4.5 in x
 IN_ROT = 90
 IN_POS_Y = BUS_Y0 - 7.5              # J1 sits just above the HV+ band
-IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
+IN_NEG_Y = 47.5                      # HV- input terminal centre, in the left strip
 NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
 BUS_JY = IN_POS_Y - 8.5              # HV+ leg top, just above J1's pads
 BUS_LEG = (IN_POS_X - CU_W / 2, IN_POS_X + CU_W / 2)   # HV+ leg x span
@@ -202,6 +203,11 @@ SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long eac
 # the divider's centre, in place of a routed slot (cheaper: drilled, not milled;
 # Shawn 2026-12-26).
 FIRTREE_D = 3.0
+# HV+ is one big pour (per Shawn 2026-12-26: "make that copper big for a 120A
+# ampacity"): from below the HV- strip and the centre screw keep-out down to the
+# bottom edge, J1 to channel D. IPC-2221 needs ~28 mm of 2 x 2 oz for 120 A at a
+# 20 C rise; this gives ~42 mm (less the fuse-terminal leg holes).
+BUS_TOP = math.ceil(max(NEG_STRIP_Y1 + HV_CLR, CENTER_HOLE[1] + HOLE_KEEP_R) * 2) / 2
 FIRTREE_HOLES = [(cx, cy) for cx, cy, v in SLOTS]
 assert BOARD_H >= BUS_Y1 + SLOT_CLR + PSLOT_IN + SLOT_W / 2, "bottom slots hit the bus pads"
 assert abs(BOARD_H - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
