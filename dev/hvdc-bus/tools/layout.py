@@ -167,6 +167,9 @@ def _slots():
     # between neighbouring fuses, at mid fuse
     for xa, xb in zip(FUSE_X, FUSE_X[1:]):
         s.append(((xa + xb) / 2, (FUSE_TOP_Y + FUSE_BOT_Y) / 2, True))
+    # between the HV+ (J1) and HV- (J2) input terminals, across the gap between
+    # the HV- strip and the HV+ bus notch (per Shawn 2026-12-26)
+    s.append((IN_X, (NEG_STRIP_Y1 + BUS_JY) / 2, False))
     # perimeter, both edges beside every corner screw
     a = PSLOT_A0 + SLOT_L / 2
     for cx in (a, BOARD_W - a):
