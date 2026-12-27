@@ -88,6 +88,8 @@ for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_top.png`). 
   full current on SAMPLE A.
 - Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm NPTH divider holes, every one right under the edge
   rail or a fin (no slim arms).
+- Five cross ribs 8 mm apart: 6 mm tall under the fuse bodies, full height across the - channels and the right-hand
+  strip (the B / C channel keeps its silk window and the centre screw bore clear).
 - Two walls between every pair of fuses and a full-height bottom rail: each fuse sits in its own channel, so a
   dropped fuse screw can't leave it.
 - 3 deg draft on every moulded wall (2 mm nominal at mid height: about 3.0 at the root, 1.0 at the top of a fin);

@@ -30,7 +30,8 @@ Tying it into one stiff part (Shawn 2026-12-26):
   edge rail  : 3 mm tall round the edge; the top rail sits just above the output
                terminals, with the + / - marks above it; the left rail runs inboard
                of the HV IN labels
-  fuse rib   : 6 mm tall across all four + cells at mid fuse, under the fuse bodies;
+  fuse ribs  : five, 8 mm apart, 6 mm tall across all four + cells under the fuse bodies,
+               full height across the - channels and the right-hand strip;
                it also blocks most of the window under each fuse body
 
 Fixing: split snap pegs into the board's 3 mm NPTH divider holes, one per hole; a
@@ -61,7 +62,8 @@ X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5   # J1/J2 bodies from 7.4); top just a
                            # output terminals (pads from 13.5), the + / - marks above it
 WEB_T = 1.5                # base web lying on the board face (stiffness, board protection)
 WEB_CLR = 0.5              # web cut-out clearance round pads and bodies
-RIB_H = 6.0                # cross rib under the fuse bodies (Littelfuse body bottom ~7.0)
+RIB_H = 6.0                # cross ribs under the fuse bodies (Littelfuse body / caps bottom ~6.6)
+RIB_YS = [((L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2) + k * 8.0 for k in (-2, -1, 0, 1, 2)]   # under the 37.9 body
 CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2 + FIN_H / 2 * math.tan(math.radians(DRAFT))   # arc centreline round a corner screw: base face 0.5 off the washer
 POCKET_Y = 27.6            # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5
 FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
@@ -121,7 +123,18 @@ def plan():
     stubs = [LineString([(hx, hy), (hx, Y0)]).buffer(T / 2, cap_style=2) for hx, hy in L.FIRTREE_HOLES if hy < Y0]
     rail = unary_union([rail] + stubs)
     # cross rib under the fuse bodies, mid fuse, from the fin left of fuse A to the one right of D
-    rib = LineString([(L.CH_X[0] - 0.7, FUSE_MID), (L.CH_X[-1] + 16.7, FUSE_MID)]).buffer(T / 2, cap_style=2)
+    # (more of them, Shawn 2026-12-26): RIB_H under the fuse bodies at every RIB_YS, across
+    # the whole fuse field; full height in the - channels between fuses and the right-hand
+    # strip, where there is no metal. The B / C channel keeps its silk window clear.
+    rib = unary_union([LineString([(L.CH_X[0] - 0.7, y), (L.CH_X[-1] + 16.7, y)]).buffer(T / 2, cap_style=2)
+                       for y in RIB_YS])
+    rib = rib.difference(box(cx - 6.0, L.FUSE_TOP_Y + 3.0, cx + 6.0, FUSE_MID - T / 2 - 0.1))
+    rib = rib.difference(Point(cx, cy).buffer(CTR_R[0] + 0.5, 64))      # keep the centre screw bore clear
+    for xl, xr in zip(L.CH_X, L.CH_X[1:]):
+        if abs((xl + xr) / 2 + L.FUSE_DX - cx) < 1:
+            continue
+        pieces += [LineString([(xl + 16.7, y), (xr - 0.7, y)]).buffer(T / 2, cap_style=3) for y in RIB_YS]
+    pieces += [LineString([(L.CH_X[-1] + 16.7, y), (X1, y)]).buffer(T / 2, cap_style=3) for y in RIB_YS]
     # base web: the whole frame area less the parts' footprints, the centre screw and the
     # centre silk block (warning stays visible)
     web = outline.buffer(T / 2, join_style=2)
