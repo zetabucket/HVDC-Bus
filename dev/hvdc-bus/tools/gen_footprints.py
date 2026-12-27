@@ -103,8 +103,8 @@ def main():
     s += circle("F.Fab", 0, 0, L.HOLE_KEEP_R, 0.1)
     s += circle("F.CrtYd", 0, 0, L.WASHER_D / 2 + 0.5, 0.05)
     save("MountingHole_M4_HV", s)
-    # 3 mm NPTH for a fir-tree peg holding a dielectric divider; copper keeps SLOT_CLR.
-    s = head("NPTH_FirTree_3mm", f"3 mm NPTH for a fir-tree divider peg, copper {L.SLOT_CLR} mm clear",
+    # 3.3 mm NPTH for an M3 Plastite screw holding a dielectric divider; copper keeps SLOT_CLR.
+    s = head("NPTH_M3_3.3mm", f"3.3 mm NPTH for an M3 Plastite divider screw, copper {L.SLOT_CLR} mm clear",
              "exclude_from_pos_files exclude_from_bom")
     d = L.FIRTREE_D
     s += (f'  (pad "" np_thru_hole circle (at 0 0) (size {f(d)} {f(d)}) (drill {f(d)}) '
@@ -112,7 +112,7 @@ def main():
     s += text("reference", "REF**", 0, -2.5, "F.Fab", 0.8, hide=True)
     s += text("value", "FT", 0, 2.5, "F.Fab", 0.8, hide=True)
     s += circle("F.CrtYd", 0, 0, d / 2 + 0.25, 0.05)
-    save("NPTH_FirTree_3mm", s)
+    save("NPTH_M3_3.3mm", s)
     print("footprints ->", OUT)
 
 
