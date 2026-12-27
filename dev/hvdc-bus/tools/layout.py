@@ -37,7 +37,7 @@ M5_H = 6.5
 M5_LEG_DX = 10.1
 M5_LEG_DY = 5.0
 M5_LEG = (1.0, 1.6)      # leg section, x by y
-M5_SLOT = (2.5, 2.5)     # maker's round dia 2.5 hole (leg diagonal 1.9)
+M5_SLOT = (2.5, 2.5)     # maker's round dia 2.5 hole (91165-P025 PCB layout; leg diagonal 1.9)
 M5_PAD = (3.8, 4.0)
 
 # Fuse terminal: STEIPU ST-303-43H2 (LCSC C48687438). M4 PCB terminal, brass,
@@ -50,7 +50,7 @@ M4_H = 6.2
 M4_LEG_DX = 9.5
 M4_LEG_DY = 6.4
 M4_LEG = (1.0, 1.6)
-M4_SLOT = (1.5, 2.3)
+M4_SLOT = (2.2, 2.2)     # round dia 2.2 (no maker layout; 1.0 x 1.6 leg diagonal 1.89 + 0.3), was a 1.5 x 2.3 slot
 M4_PAD = (3.0, 3.8)
 
 # ---------------------------------------------------------------- ISO fuse

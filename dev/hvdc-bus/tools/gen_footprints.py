@@ -32,8 +32,11 @@ def text(kind, s, x, y, layer, size=1.0, hide=False):
 
 
 def slot_pad(num, x, y, slot, pad):
+    """leg pad: a round drill when both hole sizes match (KiCad would otherwise keep an
+    'oval' drill, which plots as a routed slot), else a slot"""
+    drill = f"(drill {f(slot[0])})" if slot[0] == slot[1] else f"(drill oval {f(slot[0])} {f(slot[1])})"
     return (f'  (pad "{num}" thru_hole oval (at {f(x)} {f(y)}) (size {f(pad[0])} {f(pad[1])}) '
-            f'(drill oval {f(slot[0])} {f(slot[1])}) (layers "*.Cu" "*.Mask"))\n')
+            f'{drill} (layers "*.Cu" "*.Mask"))\n')
 
 
 def head(name, descr, attr="through_hole"):
