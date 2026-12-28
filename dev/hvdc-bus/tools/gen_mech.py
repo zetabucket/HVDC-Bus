@@ -478,6 +478,29 @@ def rib_lines():
     return lines
 
 
+def ear_wing(ex, ey, z_under, top_h):
+    """one mounting wing above the floor underside: the ear floor disc (EAR_NOTCH_R) and the
+    limiter column, as true circles so the edges can be rounded (Shawn 2026-12-28): R1 on the
+    floor disc's top outer edge, and the column's top outer edge rounded as far as its 1 mm
+    step allows"""
+    p = (ex, by(ey), z_under)
+    disc = cq.Workplane("XY").circle(EAR_NOTCH_R + FLOOR_T / 2 * TAN).extrude(FLOOR_T, taper=DRAFT).translate(p)
+    col = cq.Workplane("XY").circle(EAR_BOSS / 2 + top_h / 2 * TAN).extrude(top_h, taper=DRAFT).translate(p)
+    s = disc.union(col)
+    z_top, z_fl = z_under + top_h, z_under + FLOOR_T
+    def circ(z, r_lo, r_hi):
+        return [e for e in s.edges().vals() if e.geomType() == "CIRCLE"
+                and abs(e.Center().z - z) < 0.01 and r_lo < e.radius() < r_hi]
+    # the column stands only top_h - FLOOR_T (1 mm) proud of the disc, so its top edge takes
+    # what fits (0.9) and there is no room for a separate root fillet
+    step = top_h - FLOOR_T
+    for edges, r in ((circ(z_fl, EAR_NOTCH_R - 1, EAR_NOTCH_R + 1), 1.0),
+                     (circ(z_top, EAR_BOSS / 2 - 2, EAR_BOSS / 2 + 1), min(2.0, step - 0.1))):
+        if edges:
+            s = cq.Workplane("XY").add(s.val().fillet(r, edges))
+    return s
+
+
 def build_base():
     outline = base_outline()
     ears = ears_xy()
@@ -489,14 +512,15 @@ def build_base():
     # to the deck, a FLOOR_T deck, open underneath (ribbed) so every wall stays FLOOR_T.
     pocket = board_shape(PCB_GAP)
     notches = unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears])
-    deck = outline.difference(pocket).difference(notches)
+    deck = outline.difference(pocket).difference(notches).buffer(-0.7, 32).buffer(0.7, 32)   # no slivers at the lobes
     body = poly_solid(pocket.buffer(FLOOR_T, join_style=2), z_under, FLOOR_T)     # pocket floor
     body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + FLOOR_T), z_under, -z_under))   # pocket wall
     body = body.union(poly_solid(deck, -FLOOR_T, FLOOR_T))                          # deck
-    nw = unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64) for e in ears]).difference(notches).intersection(outline)
+    # notch walls 1 mm out from the notch, so the wing's rounded floor edge stands free
+    nw = unary_union([Point(e).buffer(EAR_NOTCH_R + 1 + FLOOR_T, 64).difference(Point(e).buffer(EAR_NOTCH_R + 1, 64))
+                      for e in ears]).intersection(outline)
+    nw = nw.buffer(-0.7, 32).buffer(0.7, 32)        # drop the slivers where the lobe edge hugs the notch
     body = body.union(poly_solid(nw, z_under, -z_under))                            # notch walls round the ears
-    ear_floor = outline.intersection(notches)
-    body = body.union(poly_solid(ear_floor, z_under, FLOOR_T))                      # ear floor
     # no lip round the board (removed per Shawn 2026-12-27): the divider skirt is located by its eight screws
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
@@ -507,7 +531,7 @@ def build_base():
     # up, the part below drafts down with the ribs
     top_h = z_tip + LIM_L - z_under
     for ex, ey in ears:
-        body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 64), z_under, top_h))
+        body = body.union(ear_wing(ex, ey, z_under, top_h))
     # under-floor ribs + rim + lower ear columns, drafted downward: built upward, then mirrored
     ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=2) for l in rib_lines()]
     ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
