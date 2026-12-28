@@ -356,7 +356,9 @@ def build_divider():
     # flange (Shawn 2026-12-27): a plate from the skirt out to the base's outline, at the lug
     # level, so the divider's footprint matches the base; notched round each M5 ear for the
     # bolt head, washer and a socket
-    fl = flange_plan()
+    fl = base_outline().difference(board_shape(PCB_GAP + T / 2))
+    fl = fl.difference(unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears_xy()]))
+    fl = fl.buffer(-1.5, 64).buffer(1.5, 64)       # round the tips where a notch meets the R25 fillet
     body = body.union(poly_solid(fl, Z_PCB_BOT, FLANGE_T))
     # screw lugs: plate from the skirt out to each base boss
     for lx, ly in LUGS:
@@ -471,17 +473,6 @@ def rib_lines():
     return lines
 
 
-def flange_plan():
-    """the divider flange in plan: base outline less the board area inside the skirt,
-    notched round each M5 ear"""
-    fl = base_outline().difference(board_shape(PCB_GAP + T / 2))
-    fl = fl.difference(unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears_xy()]))
-    return fl.buffer(-1.5, 64).buffer(1.5, 64)     # round the tips where a notch meets the R25 fillet
-
-
-RIM_W = 2.5                # base mating rim width (nominal, mid height)
-
-
 def build_base():
     outline = base_outline()
     ears = ears_xy()
@@ -492,19 +483,8 @@ def build_base():
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
         body = body.union(poly_solid(Point(hx, hy).buffer(PT30P[1] / 2, 48), Z_FLOOR, STANDOFF))
-    # divider joint (Shawn 2026-12-28): plane to plane. A rim round the flange's outer edge
-    # (outline and ear notches) rises to the board's underside level, so the flange sits on
-    # a continuous flat face; the divider screw bosses are tied into it by short webs.
-    fl = flange_plan()
-    ring = fl.intersection(Polygon(fl.exterior).exterior.buffer(RIM_W, join_style=2))
-    webs = []
     for lx, ly in LUGS:
-        webs.append(Point(lx, ly).buffer(PT30[1] / 2, 48))
-        q = Polygon(fl.exterior).exterior.interpolate(Polygon(fl.exterior).exterior.project(Point(lx, ly)))
-        webs.append(LineString([(lx, ly), (q.x, q.y)]).buffer(RIM_W / 2, cap_style=2))
-    rim = unary_union([ring] + webs).intersection(Polygon(fl.exterior))
-    rim = rim.buffer(RIB_R, 32).buffer(-RIB_R, 32)     # R1.2 where a web meets the rim
-    body = body.union(poly_solid(rim, Z_FLOOR, STANDOFF))
+        body = body.union(poly_solid(Point(lx, ly).buffer(PT30[1] / 2, 48), Z_FLOOR, STANDOFF))
     # ear columns: LIM_L tall from the rib tips; the part above the floor underside drafts
     # up, the part below drafts down with the ribs
     top_h = z_tip + LIM_L - z_under
