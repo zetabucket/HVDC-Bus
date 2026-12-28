@@ -3,7 +3,9 @@
 Measures the real zone fills (and pads, less their drill holes) of kicad/hvdc_bus.kicad_pcb
 along cut lines through every bus bar, and finds the narrowest neck through each bend
 by casting rays from the bend's inner corner. Ampacity is IPC-2221 for outer layers,
-both layers of 2 oz copper in parallel (every net is poured the same on F.Cu and B.Cu).
+applied once to the combined cross-section of both 2 oz layers (every net is poured the
+same on F.Cu and B.Cu). Rating each layer alone and adding the two would ignore the two
+layers heating each other through 1.6 mm of FR4, and overstates by about 20 %.
 Run after gen_pcb.py.
 """
 import math
@@ -28,7 +30,7 @@ NETS = ["HV_P", "HV_N", "OUT_A", "OUT_B", "OUT_C", "OUT_D"]
 
 def amps(w_mm, dt):
     a = w_mm / 0.0254 * CU_MIL
-    return 2 * 0.048 * dt ** 0.44 * a ** 0.725       # two outer layers
+    return 0.048 * dt ** 0.44 * (2 * a) ** 0.725     # both layers as one section (not summed)
 
 
 def raster(b):
@@ -169,7 +171,7 @@ def main():
         d.text((tx, ty), str(i + 1), fill=(255, 255, 255), font=font, anchor="mm")
     y = pad + H + 18
     d.text((pad, y), f"Red: shared input / return paths, target >= {TARGET_A} A. Green: per-channel paths (<= 30 A). "
-           "Narrowest copper, both layers 2 oz; IPC-2221 outer layers at 20 / 30 / 40 C rise.",
+           "Narrowest copper, both layers 2 oz as one section; IPC-2221 outer layers at 20 / 30 / 40 C rise.",
            fill=(0, 0, 0), font=small_f)
     for i, (label, net, w, a, path, seg, kind) in enumerate(rows):
         hot = label.startswith(CRIT)

@@ -28,10 +28,10 @@ and HV- input, four individually fused outputs, nothing active.
 
 ## Copper
 Every net is poured identically on both layers, and HV+ and HV- copper never overlap in plan, so no + / - pair is separated only by the 1.6 mm laminate.
-Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills and writes `docs/hvdc_bus_xsection.png`. Ampacity is IPC-2221 (outer layers, both layers together); 155 Tg FR4 allows a 40 C rise.
-- **HV- return:** a 13.5 mm tooth down from every - (M4) terminal, between the output bars, into a band across the middle of the board under the fuse bodies, fed by J2 from the left. Narrowest about 22 mm (at the A/B divider hole and the centre screw), about 137 A at a 40 C rise.
-- **HV+ bus:** one pour from below the HV- band to the bottom edge, through every bus-side fuse terminal, fed by J1. Narrowest about 22 mm (centre screw, fuse terminal leg holes), about 136 A at 40 C. The band/pour split is set so both nets have the same narrowest section.
-- **Fused outputs:** per channel, a 13.5 mm bar from the + (M5) terminal down to the output-side fuse terminal (one channel, 30 A max in use).
+Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills and writes `docs/hvdc_bus_xsection.png`. Ampacity is IPC-2221 (outer layers) applied once to the combined section of both layers, not rated per layer and summed (that ignores the layers heating each other and overstates by about 20 %); 155 Tg FR4 allows a 40 C rise. The 60 A input terminals, not the copper, set the board's rating.
+- **HV- return:** a 13.5 mm tooth down from every - (M4) terminal, between the output bars, into a band across the middle of the board under the fuse bodies, fed by J2 from the left. Narrowest about 25.6 mm (at the centre screw), about 126 A at a 40 C rise.
+- **HV+ bus:** one pour from below the HV- band to the bottom edge, through every bus-side fuse terminal, fed by J1. Narrowest about 25.2 mm (centre screw, fuse terminal leg holes), about 125 A at 40 C. The band/pour split is set so both nets have the same narrowest section.
+- **Fused outputs:** per channel, a 13.5 mm bar from the + (M5) terminal down to the output-side fuse terminal (one channel, 30 A max in use), about 80 A at 40 C.
 - The centre screw sits on the gap between the HV- band and the HV+ pour, midway between fuses B and C, so its keep-out takes the same bite from each; it also anchors the B/C divider (no divider hole there).
 - **Spacing (500 V design):** 2.5 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2, 301-500 V: 2.5 mm; IEC 60664-1 table F.4, printed wiring, pollution degree 2, 500 V: 2.5 mm). Copper is 2.5 mm from the board edge. The RX-7 pack peaks at 454 V.
 
