@@ -98,10 +98,10 @@ both parts against the parts' envelopes and the board (must be 0).
   edge one at each input terminal (plus one above), so each can also carry a screw-mount cable-tie base for strain
   relief.
 - **PCB to base:** five M3 class thread-forming screws for plastic (EJOT PT K30 or Plastite #4, ~M3 x 8) through the
-  plated M3 holes into bosses (OD 7 = the washer pad, pilot 2.4, blind).
+  plated M3 holes into bosses (OD 6.4, pilot 2.4, blind).
 - **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over
-  the board margin (between the labels) to a skirt just outside the board edge that stands on the base floor. Eight
-  lugs take M3 class plastites (EJOT PT K30, ~M3 x 8) into base bosses (OD 6, pilot 2.4). No holes in the board.
+  the board margin (between the labels) to a skirt just outside the board edge that stands on the base floor. Eleven
+  lugs (4 top, 3 left, 2 right, 2 bottom) take M3 class plastites (EJOT PT K30, ~M3 x 8) into base bosses (OD 6, pilot 2.4). No holes in the board.
 - 3 deg draft on every moulded side wall; the base's under-floor ribs draft downward.
 
 ## Thermal vias
