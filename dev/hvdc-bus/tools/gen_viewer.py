@@ -78,11 +78,6 @@ def face(b, cu, silk, flip):
     if flip:
         m = m.transpose(Image.FLIP_LEFT_RIGHT)
     img.paste(Image.new("RGB", (W, H), SILK), (0, 0), m.point(lambda v: 255 if v < 128 else 0))
-    for cx, cy in L.FIRTREE_HOLES:   # divider peg holes, painted as through-holes
-        if flip:
-            cx = L.BOARD_W - cx
-        r = L.FIRTREE_D / 2 * S
-        d.ellipse([cx * S - r, cy * S - r, cx * S + r, cy * S + r], fill=HOLE)
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88)
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()

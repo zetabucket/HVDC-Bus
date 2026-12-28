@@ -31,7 +31,7 @@ class Board:
         self.b.SetCopperLayerCount(L.CU_LAYERS)
         ds = self.b.GetDesignSettings()
         ds.SetBoardThickness(mm(L.BOARD_T))
-        ds.m_CopperEdgeClearance = mm(L.SLOT_CLR)   # divider slots; outer edge kept at EDGE_CLR by the pour outlines
+        ds.m_CopperEdgeClearance = mm(1.5)   # the corner washer pads (no net); HV pours keep EDGE_CLR by their outlines
         ds.m_HoleClearance = mm(0.3)
         ds.m_HoleToHoleMin = mm(0.5)
         ds.m_MinClearance = mm(0.3)
@@ -134,29 +134,6 @@ class Board:
         s.SetLayer(pcbnew.Edge_Cuts)
         s.SetWidth(mm(0.1))
         self.b.Add(s)
-        for i, (x, y) in enumerate(L.FIRTREE_HOLES):    # divider pegs: drilled, not routed
-            fp = pcbnew.FootprintLoad(LIB, "NPTH_DividerPeg_3mm")
-            fp.SetFPID(pcbnew.LIB_ID("HVDCBus", "NPTH_DividerPeg_3mm"))
-            fp.SetReference(f"FT{i+1}")
-            fp.SetValue("FT")
-            fp.SetPosition(V(x, y))
-            self.b.Add(fp)
-
-    def slot(self, cx, cy, vert):
-        """Routed oblong slot SLOT_W x SLOT_L on Edge.Cuts (two lines + two arcs)."""
-        r, h = L.SLOT_W / 2, L.SLOT_L / 2 - L.SLOT_W / 2
-        def P(u, v):          # u along the slot, v across it
-            return V(cx + v, cy + u) if vert else V(cx + u, cy + v)
-        for a, b in (((-h, -r), (h, -r)), ((-h, r), (h, r))):
-            s = pcbnew.PCB_SHAPE(self.b)
-            s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-            s.SetStart(P(*a)); s.SetEnd(P(*b))
-            s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
-        for k in (1, -1):
-            s = pcbnew.PCB_SHAPE(self.b)
-            s.SetShape(pcbnew.SHAPE_T_ARC)
-            s.SetArcGeometry(P(k * h, -r), P(k * (h + r), 0), P(k * h, r))
-            s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
 
 
 def add_logo(bd, cx, cy, size, layer=pcbnew.F_SilkS):
@@ -247,8 +224,8 @@ def build():
     bd.silk(L.IN_X - 9.0, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Main block in the middle of the board, between fuses B and C above the centre
     # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.
-    mx = L.CENTER_HOLE[0]            # between the divider's B and C channel walls
-    y0 = L.FUSE_TOP_Y + 4.5          # clear of the divider's centre screw tube
+    mx = L.CENTER_HOLE[0]
+    y0 = L.FUSE_TOP_Y + 4.5
     bd.silk(mx, y0, L.BOARD_NAME, 1.8)
     bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3)
     add_logo(bd, mx, y0 + 8.0, 8.0)

@@ -41,7 +41,7 @@ Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills a
 3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
 4. **Voltage rating.** The board is laid out for 500 V DC, which matches the fuses (10EV 500 V, MEV55C 550 V) and the 454 V RX-7 pack. It is not suitable for an 800 V system.
 5. **Fuse pitch 53.0 mm** so one footprint takes both the Mersen MEV55C-S and the Littelfuse 10EV ZXPISO. Mersen's slotted tabs take any pitch from 49.9 to 54.1 mm; Littelfuse gives 53.5 ±0.5 mm, so 53.0 suits both. The Mersen datasheet calls for an 8-32 or M4 bolt at 4.7 N*m, which is above the ST-303's 2.8 N*m rating: tighten to the terminal's limit, or find a terminal rated for 4.7 N*m.
-6. **Press-fit divider covers.** 19 divider positions, each held by one drilled 3 mm NPTH hole at its centre for a fir-tree peg (19 holes, drilled rather than routed to save cost): 7 between neighbouring output terminals, 3 between the fuses, 8 around the perimeter beside the corner screws, and 1 between the HV+ and HV- inputs. Positions are `layout.SLOTS`, holes `layout.FIRTREE_HOLES`. Copper stays 1.5 mm from a hole edge; the outer edge keeps 2.5 mm. Check the peg design against these positions before ordering.
+6. **Base and divider.** The divider and its 3 mm snap holes were removed (2026-12-27); a plastic base (PCB on plastites) and a new divider screwed to the base are next.
 7. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
 8. **Schematic.** None yet; the board is generated straight from `tools/netlist.py`.
 
@@ -67,34 +67,6 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 - STEIPU ST-303 drawing: lcsc.com/datasheet/C48687438.pdf
 - Littelfuse 10EV+ datasheet (ZXPISO outline values)
 - TE 2103124 customer drawing (HVA 280 2P header assembly with HVIL)
-
-## Divider (snap-in barrier frame)
-
-`tools/gen_divider.py` -> `mech/hvdc_bus_divider.step` / `.stl` (also `kicad/HVDCBus.3dshapes/HVDCBus_divider.step`
-for renders: `docs/hvdc_bus_divider_iso.png`, `docs/hvdc_bus_divider_top.png`). Run after `gen_pcb.py`;
-`python3 tools/gen_divider.py` builds, checks interference with the parts and renders (Docker kicad-cli 9).
-
-- Open top, barrier-strip style: every screw stays reachable with it fitted. Touch protection (IP2X) comes from the
-  outer IP67 enclosure.
-- 2 mm fins, 20 mm tall (over lug + screw head ~13, Littelfuse end caps 17.7, Mersen body 20.3), between every metal
-  part of a different potential: between each - / + output pair and between channels, a pocket round each - terminal,
-  a fin between every pair of fuses, J2 / J1 cross fin, end fins, tall arcs between the corner screws and the
-  terminals, a tube round the centre screw.
-- One stiff part: a 1.5 mm base web lies on the board face over the whole frame (cut out 0.5 mm round every
-  terminal, fuse terminal, the centre screw and the centre silk block), a 3 mm edge rail (top rail just above the
-  output terminals, +/- marks above it; left rail inboard of the HV IN labels), and a 6 mm rib across all four fuses
-  at mid fuse, under the fuse bodies.
-- The web covers the copper pours: the IPC-2221 ampacity figures assume open air, so check the temperature rise at
-  full current on SAMPLE A.
-- Held by 18 split snap pegs (2.8 shank, 3.5 barb) in the 3 mm NPTH divider holes, every one right under the edge
-  rail or a fin (no slim arms).
-- Five cross ribs 8 mm apart: 6 mm tall under the fuse bodies, full height across the - channels and the right-hand
-  strip (the B / C channel keeps its silk window and the centre screw bore clear).
-- Two walls between every pair of fuses and a full-height bottom rail: each fuse sits in its own channel, so a
-  dropped fuse screw can't leave it.
-- 3 deg draft on every moulded wall (2 mm nominal at mid height: about 3.0 at the root, 1.0 at the top of a fin);
-  the mould opens along z. The peg barbs are the one undercut (split pegs: side action or a bumped-off core).
-- Material: UL94 V-0 PC or PC/ABS (CTI >= 175 V) for molding; PC or PETG for SAMPLE A prints.
 
 ## Thermal vias
 

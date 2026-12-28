@@ -109,16 +109,6 @@ def main():
     s += circle("F.Fab", 0, 0, L.HOLE_KEEP_R, 0.1)
     s += circle("F.CrtYd", 0, 0, L.WASHER_D / 2 + 0.5, 0.05)
     save("MountingHole_M4_HV", s)
-    # 3 mm NPTH for a divider snap peg; copper keeps SLOT_CLR from the hole.
-    s = head("NPTH_DividerPeg_3mm", f"3 mm NPTH for a divider snap peg, copper {L.SLOT_CLR} mm clear",
-             "exclude_from_pos_files exclude_from_bom")
-    d = L.FIRTREE_D
-    s += (f'  (pad "" np_thru_hole circle (at 0 0) (size {f(d)} {f(d)}) (drill {f(d)}) '
-          f'(layers "*.Cu" "*.Mask") (clearance {f(L.SLOT_CLR)}))\n')
-    s += text("reference", "REF**", 0, -2.5, "F.Fab", 0.8, hide=True)
-    s += text("value", "FT", 0, 2.5, "F.Fab", 0.8, hide=True)
-    s += circle("F.CrtYd", 0, 0, d / 2 + 0.25, 0.05)
-    save("NPTH_DividerPeg_3mm", s)
     print("footprints ->", OUT)
 
 

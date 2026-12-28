@@ -173,62 +173,6 @@ VIA_PITCH = 3.0
 VIA_EDGE = 0.3           # via pad edge to the fill edge
 VIA_PAD_CLR = 0.5        # via pad edge to any pad
 
-# ---------------------------------------------------------------- divider slots
-# Routed slots (Edge.Cuts) for press-fit dielectric divider covers, per Shawn
-# 2026-12-26: 3 mm wide x 10 mm long. Copper keeps SLOT_CLR from a slot edge (the
-# board's copper-to-edge rule); the outer edge keeps EDGE_CLR by drawing the pours
-# inset. A slot is not a conductor, and the divider only lengthens creepage, so
-# the net-to-net 2.5 mm is unchanged.
-SLOT_W = 3.0
-SLOT_L = 10.0
-SLOT_CLR = 1.5
-PSLOT_IN = 3.5                       # perimeter slot centre from the board edge (2 mm web)
-PSLOT_A0 = HOLE_INSET + WASHER_D / 2 + 1.0   # perimeter slot starts just past the corner washer
-
-DIV_RAIL_X0 = 5.6        # divider edge rail centrelines (gen_divider.py): left, inboard of the HV IN labels
-DIV_RAIL_Y0 = 12.0       # top, just above the output terminals
-
-def _slots():
-    s = []   # (cx, cy, vertical)
-    # between every pair of neighbouring output terminals (- / + inside a channel,
-    # + / - between channels): centred in the gap between their pads
-    xs = []
-    for x in CH_X:
-        xs += [(x - OUT_PITCH / 2, "M4"), (x + OUT_PITCH / 2, "M5")]
-    for (xa, ta), (xb, tb) in zip(xs, xs[1:]):
-        s.append(((xa + OUT_HX[ta] + xb - OUT_HX[tb]) / 2, OUT_Y, True))
-    # between neighbouring fuses, at mid fuse
-    # (B / C has none: the centre screw sits on that line and anchors that divider)
-    for xa, xb in zip(FUSE_X, FUSE_X[1:]):
-        if abs((xa + xb) / 2 - CENTER_HOLE[0]) > 1:
-            s.append(((xa + xb) / 2, (FUSE_TOP_Y + FUSE_BOT_Y) / 2, True))
-    # between the HV+ (J1) and HV- (J2) input terminals, across the gap between
-    # the HV- strip and the HV+ bus notch (per Shawn 2026-12-26)
-    s.append((IN_X, (NEG_BAND_Y1 + BUS_TOP) / 2, False))
-    # perimeter: right under the divider's edge rail (per Shawn 2026-12-26: no slim arms
-    # out to a peg). Top: on the rail, at the A output fin and the end fin right of D+.
-    # Left: on the rail, between A- and J2, and on the J2 / J1 cross wall line.
-    # Bottom and right: on the rail beside the corner screws.
-    a = PSLOT_A0 + SLOT_L / 2
-    s.append((CH_X[0] + 0.3, DIV_RAIL_Y0, False))
-    s.append((CH_X[-1] + 15.7, DIV_RAIL_Y0, False))
-    for cx in (a, BOARD_W - a):
-        s.append((cx, BOARD_H - PSLOT_IN, False))
-    s.append((DIV_RAIL_X0, 36.5, True))
-    s.append((DIV_RAIL_X0, (NEG_BAND_Y1 + BUS_TOP) / 2, True))
-    for cy in (a, BOARD_H - a):
-        s.append((BOARD_W - PSLOT_IN, cy, True))
-    return s
-
-SLOTS = _slots()          # divider positions (cx, cy, vertical), 10 mm long each
-
-# Each divider is held by one drilled 3 mm NPTH hole for a fir-tree (push-in) peg at
-# the divider's centre, in place of a routed slot (cheaper: drilled, not milled;
-# Shawn 2026-12-26).
-FIRTREE_D = 3.0
-# Bare (unplated) holes, per Shawn 2026-12-26; the M4 mounting holes are the plated ones.
-FIRTREE_HOLES = [(cx, cy) for cx, cy, v in SLOTS]
-assert BOARD_H >= BUS_Y1 + SLOT_CLR + PSLOT_IN + SLOT_W / 2, "bottom slots hit the bus pads"
 assert abs(BOARD_H - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
 
 def summary():

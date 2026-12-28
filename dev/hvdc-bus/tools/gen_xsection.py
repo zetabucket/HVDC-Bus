@@ -107,7 +107,7 @@ def cuts():
     bl, bu = L.NEG_BAND_Y0, L.NEG_BAND_Y1
     ch = L.CENTER_HOLE
     c.append(("HV- band beside J2", "HV_N", "line", ((L.IN_X + 6.5, bl - 3), (L.IN_X + 6.5, bu + 1)), "all returns"))
-    c.append(("HV- band at A/B divider hole", "HV_N", "line", (((fx[0] + fx[1]) / 2, bl - 3), ((fx[0] + fx[1]) / 2, bu + 1)), "B+C+D returns"))
+    c.append(("HV- band between fuses A and B", "HV_N", "line", (((fx[0] + fx[1]) / 2, bl - 3), ((fx[0] + fx[1]) / 2, bu + 1)), "B+C+D returns"))
     c.append(("HV- band at centre screw", "HV_N", "line", ((ch[0], bl - 3), (ch[0], bu + 1)), "C+D returns"))
     c.append(("HV- tooth", "HV_N", "line", ((cx[1] - 16, (L.OUT_Y1 + bl) / 2 - 3), (cx[1], (L.OUT_Y1 + bl) / 2 - 3)), "one channel"))
     c.append(("Output bar", "OUT_B", "line", ((cx[1] - 2, (L.OUT_Y + L.OUT_HY["M5"] + L.FUSE_TOP_Y - 5.1) / 2), (cx[1] + 18, (L.OUT_Y + L.OUT_HY["M5"] + L.FUSE_TOP_Y - 5.1) / 2)), "one channel"))
@@ -150,9 +150,6 @@ def main():
         small = Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
         layer = Image.new("RGB", (W, H), col.get(net, (190, 170, 120)))
         img.paste(layer, (pad, pad), small.point(lambda v: 255 if v > 127 else 0))
-    for cx_, cy_ in L.FIRTREE_HOLES:
-        r = L.FIRTREE_D / 2 * P
-        d.ellipse([pad + cx_ * P - r, pad + cy_ * P - r, pad + cx_ * P + r, pad + cy_ * P + r], fill=(60, 60, 60))
     for x, y in L.HOLES:
         r = L.HOLE_D / 2 * P
         d.ellipse([pad + x * P - r, pad + y * P - r, pad + x * P + r, pad + y * P + r], fill=(60, 60, 60))
