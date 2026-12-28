@@ -41,7 +41,7 @@ Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills a
 3. **Fuse hole vs screw.** The 10EV ZXPISO holes are 5.3 mm (M5 size), but ST-303-43H2 is an M4 terminal. An M4 screw with a washer works; ST-303-53H2 is the M5 version of the same terminal if you'd rather match. The 13.5 mm tab width came from datasheet text, not the drawing.
 4. **Voltage rating.** The board is laid out for 500 V DC, which matches the fuses (10EV 500 V, MEV55C 550 V) and the 454 V RX-7 pack. It is not suitable for an 800 V system.
 5. **Fuse pitch 53.0 mm** so one footprint takes both the Mersen MEV55C-S and the Littelfuse 10EV ZXPISO. Mersen's slotted tabs take any pitch from 49.9 to 54.1 mm; Littelfuse gives 53.5 ±0.5 mm, so 53.0 suits both. The Mersen datasheet calls for an 8-32 or M4 bolt at 4.7 N*m, which is above the ST-303's 2.8 N*m rating: tighten to the terminal's limit, or find a terminal rated for 4.7 N*m.
-6. **Base and divider.** The divider and its 3 mm snap holes were removed (2026-12-27); a plastic base (PCB on plastites) and a new divider screwed to the base are next.
+6. **Base and divider screws.** Check the boss pilots against the chosen screw and resin before tooling (EJOT PT K40 / K30 in PC: pilot 0.8 d, boss 2 d).
 7. **HVIL.** The bulkhead headers carry HVIL; it is harnessed off-board, not routed on this board.
 8. **Schematic.** None yet; the board is generated straight from `tools/netlist.py`.
 
@@ -67,6 +67,22 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 - STEIPU ST-303 drawing: lcsc.com/datasheet/C48687438.pdf
 - Littelfuse 10EV+ datasheet (ZXPISO outline values)
 - TE 2103124 customer drawing (HVA 280 2P header assembly with HVIL)
+
+## Base and divider (moulded, 3 deg draft)
+
+`tools/gen_mech.py` -> `mech/hvdc_bus_base.*` and `mech/hvdc_bus_divider.*` (STEP + STL), copies in
+`kicad/HVDCBus.3dshapes/` for the renders `docs/hvdc_bus_mech_{iso,top,under}.png`. Run after `gen_pcb.py`; it checks
+both parts against the parts' envelopes and the board (must be 0).
+
+- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), a 5 mm drafted rib grid under
+  the floor with a rim, a lip round the board, and four corner ears (dia 5.5, for M5 with compression limiters) for
+  the outer IP67 enclosure. 166 x 122 x 11 mm, about 77 g in PC.
+- **PCB to base:** five thread-forming screws for plastic (EJOT PT K40 or Plastite #8, ~M4 x 8) through the plated
+  M4 holes into bosses (OD 9 = the washer pad, pilot 3.2, blind).
+- **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over
+  the board margin (between the labels) to a skirt just outside the board edge that stands on the base floor. Eight
+  lugs take M3 class plastites (EJOT PT K30, ~M3 x 8) into base bosses (OD 6, pilot 2.4). No holes in the board.
+- 3 deg draft on every moulded side wall; the base's under-floor ribs draft downward.
 
 ## Thermal vias
 

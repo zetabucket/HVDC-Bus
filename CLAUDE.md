@@ -19,6 +19,7 @@ Do not hand-edit `dev/hvdc-bus/kicad/hvdc_bus.kicad_pcb`: change the scripts in 
 | `gen_footprints.py` | Custom footprints in `kicad/HVDCBus.pretty` |
 | `gen_pcb.py` | Places parts, pours zones, silk; runs DRC to `kicad/drc_report.txt` |
 | `gen_outputs.py` | Gerbers and drill, JLC BOM and CPL (`fab/JLCPCB_upload/`), PNG previews and KiCad 3D renders `docs/hvdc_bus_3d_*.png` (kicad-cli 9+ `pcb render`, or the kicad/kicad:9.0 Docker image) |
+| `gen_mech.py` | Moulded base and screw-on divider (`mech/`, cadquery), KiCad renders `docs/hvdc_bus_mech_*.png` |
 | `gen_viewer.py` | Interactive 3D preview `docs/hvdc_bus_3d.html` (template `viewer_template.html`, silk via `svg_mask.js`) |
 
 Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm between nets and from copper to any screw washer (500 V design, `layout.HV_CLR`).
