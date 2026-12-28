@@ -87,7 +87,9 @@ HOLE_INSET = 6.0
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
-CH_X0 = 20.0             # channel A centre: A- pads clear the top-left perimeter hole
+BOARD_PAD = 5.0          # extra margin on every edge (Shawn 2026-12-27: board +10 mm each way, so the
+                         # corner screws sit further from the terminals and the wires exit cleanly)
+CH_X0 = 20.0 + BOARD_PAD # channel A centre: A- pads clear the top-left perimeter hole
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
 # ("move fuses to the right to get away from the - terminal").
@@ -96,7 +98,7 @@ FUSE_X = [x + FUSE_DX for x in CH_X]
 # Right edge: channel D's bus-side fuse pads keep HOLE_KEEP_R from the corner screw.
 _px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
 _dy = 0.9                                                  # pad bottom to screw centre, y
-BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2
+BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2 + BOARD_PAD
 
 # Copper topology (per Shawn 2026-12-26): HV+ and HV- copper never overlap in plan,
 # on either layer, so no + / - pair is separated only by the 1.6 mm laminate. Each
@@ -116,7 +118,7 @@ OUT_ROT = 90                         # output terminals turned 90 deg: legs run 
                                      # divider fits between neighbouring terminals
 OUT_HX = {"M5": M5_LEG_DY / 2 + M5_PAD[1] / 2, "M4": M4_LEG_DY / 2 + M4_PAD[1] / 2}   # 4.5 / 5.1
 OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.95 / 6.25
-OUT_Y0 = 13.5                        # top of the + M5 pads: A- pads clear the corner screw keep-out,
+OUT_Y0 = 13.5 + BOARD_PAD            # top of the + M5 pads: A- pads clear the corner screw keep-out,
                                      # and the labels, warning, name and logo fit above
 OUT_Y = OUT_Y0 + OUT_HY["M5"]        # output terminal row
 # Each channel's HV- tooth and its OUT bar carry the same current (out and back), so
@@ -138,7 +140,7 @@ OUT_Y1 = FUSE_TOP_Y + _m4_hy + 0.15  # OUT bottom edge (covers the fuse terminal
 BUS_Y0 = FUSE_BOT_Y - _m4_hy         # bus-side fuse pad row
 BUS_Y1 = FUSE_BOT_Y + _m4_hy
 _PHOLE_CLR = 3.5 + 1.5 + 1.5         # perimeter hole centre inset + hole radius + copper clearance
-BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2   # bottom: bus pads keep 1.5 from the bottom perimeter holes
+BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2 + BOARD_PAD   # bottom: bus pads keep 1.5 from the bottom perimeter holes
 _e = 2.5                             # EDGE_CLR (defined above)
 NEG_BAND_Y0 = OUT_Y1 + HV_CLR        # HV- band top, 2.5 below the OUT bars
 _span = (BOARD_H - _e) - NEG_BAND_Y0 - HV_CLR
@@ -154,7 +156,7 @@ HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
          CENTER_HOLE]
 
-IN_POS_X = 12.0                      # J1 (HV+) and J2 (HV-) in one column (per Shawn 2026-12-26),
+IN_POS_X = 12.0 + BOARD_PAD          # J1 (HV+) and J2 (HV-) in one column (per Shawn 2026-12-26),
 IN_X = IN_POS_X                      # right of the left perimeter holes; turned 90 deg, pads +-4.5 in x
 IN_ROT = 90
 IN_NEG_Y = (NEG_BAND_Y0 + NEG_BAND_Y1) / 2   # J2 in the middle of the HV- band
@@ -173,7 +175,7 @@ VIA_PITCH = 3.0
 VIA_EDGE = 0.3           # via pad edge to the fill edge
 VIA_PAD_CLR = 0.5        # via pad edge to any pad
 
-assert abs(BOARD_H - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
+assert abs(BOARD_H - BOARD_PAD - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,

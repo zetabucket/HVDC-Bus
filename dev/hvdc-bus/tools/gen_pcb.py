@@ -218,8 +218,8 @@ def build():
         bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 11.65, "-", 2.0)
         # fuse label above its channel's output terminals
         fx = x + {0: 6.5, 3: -2.5}.get(i, 0.3)   # A and D: clear of the top perimeter holes
-        bd.silk(fx, 3.4, f"F{i+1}  {ch}: {name}", 1.3)
-        bd.silk(fx, 5.5, fuse, 1.0, bold=False)
+        bd.silk(fx, 3.4 + L.BOARD_PAD, f"F{i+1}  {ch}: {name}", 1.3)
+        bd.silk(fx, 5.5 + L.BOARD_PAD, fuse, 1.0, bold=False)
     bd.silk(L.IN_POS_X - 9.0, L.IN_POS_Y - 3.0, "HV+ IN", 1.5, rot=90)   # edge side, clear of the perimeter hole
     bd.silk(L.IN_X - 9.0, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Main block in the middle of the board, between fuses B and C above the centre

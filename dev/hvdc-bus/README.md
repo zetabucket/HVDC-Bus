@@ -13,7 +13,7 @@ and HV- input, four individually fused outputs, nothing active.
 ## Floorplan
 | Item | Choice |
 |---|---|
-| Board | 142.5 x 99 mm, 2 layers, 2 oz, 1.6 mm FR4 |
+| Board | 152.5 x 109 mm (5 mm extra margin all round, Shawn 2026-12-27), 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 91165401D5 M5 PCB terminals (LCSC C54451086), 60 A, 2.5 N*m, 6.5 mm above the board |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 91165401D5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2, 6.2 mm above the board, so the M4 and M5 tops are level within 0.3 mm) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
@@ -84,11 +84,19 @@ both parts against the parts' envelopes and the board (must be 0).
   PCB bosses 6.4 mm OD (2 mm wall). Every face is drafted: 3 deg on walls and ribs, 1 deg on the screw pilots.
   R1.2 in plan wherever a rib meets a rib, the rim or an ear column. Drawing note for the toolmaker: R1.2 at every
   rib root (rib to floor); the generator's CAD kernel can't fillet these on the faceted geometry, so they are not in
-  the STEP. About 177 x 134 x 11 mm, 66 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
+  the STEP. About 187 x 144 x 11 mm, 75 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
 - **Divider cover and flange:** the board margin between the divider's rail and its skirt is filled with a 1.5 mm
   web on the board face, with windows only over the silkscreen (fuse labels, + / -, HV IN; 0.6 mm round each item,
   read from the board) and the corner screws. A 2 mm flange at the lug level runs out to the base's outline, notched
-  R8 round each M5 ear for the washer and a socket. The lug screw holes have 1 deg draft. Divider about 90 g in PC.
+  R8 round each M5 ear for the washer and a socket. The lug screw holes have 1 deg draft. Divider about 99 g in PC.
+  Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (8.5 mm), and only
+  those under the fuse bodies run low across the fuse channels. The input strip has a cell per terminal (walls
+  under the A- pocket, between J2 and J1, under J1). A rail-height ring sits concentric round each corner screw.
+  Label windows: one per channel (convex hull of its labels), R1 on every cutout corner. Margin bridges are placed
+  automatically clear of the windows.
+- **Cover screws / tie-downs:** top edge has one screw per output channel, centred under its cable pair, and the left
+  edge one at each input terminal (plus one above), so each can also carry a screw-mount cable-tie base for strain
+  relief.
 - **PCB to base:** five M3 class thread-forming screws for plastic (EJOT PT K30 or Plastite #4, ~M3 x 8) through the
   plated M3 holes into bosses (OD 7 = the washer pad, pilot 2.4, blind).
 - **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over

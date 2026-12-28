@@ -50,23 +50,28 @@ TAN = math.tan(math.radians(DRAFT))
 FIN_H = 20.0               # over the board: lug + screw head ~13 on the output terminals,
                            # Littelfuse end caps 17.7, Mersen body top 20.3 (ceramic)
 RAIL_H = 3.0               # edge rail, under the cables leaving the output terminals
-X0, Y0 = 5.6, 12.0         # rail centrelines: left inboard of the HV IN labels, top just
-X1, Y1 = L.BOARD_W - 3.5, L.BOARD_H - 3.5   # above the output terminals
+X0, Y0 = L.IN_X - 6.4, L.OUT_Y0 - 1.5       # rail centrelines: left inboard of the HV IN labels, top just
+X1, Y1 = L.BOARD_W - 3.5 - L.BOARD_PAD, L.BOARD_H - 3.5 - L.BOARD_PAD   # above the output terminals
 WEB_T = 1.5                # web lying on the board face
 WEB_CLR = 0.5              # web cut-out clearance round pads and bodies
 RIB_H = 6.0                # cross ribs under the fuse bodies (Littelfuse body / caps bottom ~6.6)
-RIB_YS = [((L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2) + k * 8.0 for k in (-2, -1, 0, 1, 2)]
 CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2 + FIN_H / 2 * TAN   # arc round a corner screw head
-POCKET_Y = 27.6            # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5
+# cross ribs in the - channels between fuses: evenly spaced from the pocket under the -
+# terminal to the bottom rail (Shawn 2026-12-27, equal rib spacing). Only those under the
+# fuse bodies (clear of the fuse terminal blocks) also run, low, across the fuse channels.
+_n = round((Y1 - (27.6 + L.BOARD_PAD)) / 8.0)
+RIB_YS = [(27.6 + L.BOARD_PAD) + (Y1 - (27.6 + L.BOARD_PAD)) * k / _n for k in range(1, _n)]
+RIB_LOW_YS = [y for y in RIB_YS if abs(y - (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2) < 18.0]
+POCKET_Y = 27.6 + L.BOARD_PAD   # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5 (+ pad)
 FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
 J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
+IN_J1_WALL_Y = L.IN_POS_Y + L.OUT_HY["M5"] + 1.0 + T / 2   # under J1's pads
 CTR_R = (L.WASHER_D / 2 + 0.5, L.WASHER_D / 2 + 0.5 + T)   # centre screw tube (5.0 / 7.0)
 PCB_GAP = 0.5              # board edge to the skirt's inner face
 # bridges from the rails to the skirt, over the board margin, between the labels
-BRIDGES = ([("top", x) for x in (39.0, 68.0, 99.0, 130.0)] + [("left", y) for y in (22.0, 40.0, 64.0, 85.0)]
-           + [("right", y) for y in (25.0, 50.0, 75.0)] + [("bottom", x) for x in (30.0, 60.0, 90.0, 115.0)])
 
 SILK_CLR = 0.6             # margin cover window round a silk item
+WIN_R = 1.0                # corner radius on every margin cover cutout (Shawn 2026-12-27)
 FLANGE_T = 2.0             # divider flange out to the base outline
 EAR_NOTCH_R = 8.0          # flange notch round an M5 ear: 10 mm washer, ~13 mm socket, clearance
 
@@ -86,8 +91,10 @@ PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
 LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
-LUGS = [(40.0, -SCREW_OFF), (L.BOARD_W - 40.0, -SCREW_OFF), (40.0, L.BOARD_H + SCREW_OFF),
-        (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF), (-SCREW_OFF, 30.0), (-SCREW_OFF, L.BOARD_H - 30.0),
+# top edge (output side): one screw per output channel, centred under its - / + cable pair,
+# so each screw can also carry a screw-mount cable-tie base for strain relief (Shawn 2026-12-27)
+LUGS = [(x, -SCREW_OFF) for x in L.CH_X] + [(40.0, L.BOARD_H + SCREW_OFF),
+        (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF), (-SCREW_OFF, 30.0), (-SCREW_OFF, L.IN_NEG_Y), (-SCREW_OFF, L.IN_POS_Y),   # left: tie-downs at J2 / J1
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
 # enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
 # CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
@@ -128,22 +135,27 @@ def divider_plan():
     fins = []
     xa, xd = L.CH_X[0], L.CH_X[-1]
     # output row: between - and + of each channel, and between channels
+    # every wall runs straight from the top rail to the bottom rail (Shawn 2026-12-27: no
+    # jogs); the walls each side of a fuse sit 1 mm out past its tabs and still clear the
+    # output terminals above
     for x in L.CH_X:
-        fins.append([(x + 0.3, Y0), (x + 0.3, POCKET_Y)])
+        fins.append([(x - 0.7, Y0), (x - 0.7, Y1)])
     for xl, xr in zip(L.CH_X, L.CH_X[1:]):
         # - pocket closed underneath, then two walls down to the bottom rail: every fuse
         # runs in its own channel, so a dropped fuse screw stays there (Shawn 2026-12-26).
         # Walls step 1 mm out past the fuse tabs.
-        fins.append([(xl + 15.7, Y0), (xl + 15.7, POCKET_Y), (xr + 0.3, POCKET_Y)])
-        fins.append([(xl + 15.7, POCKET_Y), (xl + 16.7, POCKET_Y + 1.0), (xl + 16.7, Y1)])
-        fins.append([(xr + 0.3, POCKET_Y), (xr - 0.7, POCKET_Y + 1.0), (xr - 0.7, Y1)])
+        fins.append([(xl + 16.7, Y0), (xl + 16.7, Y1)])
+        fins.append([(xl + 16.7, POCKET_Y), (xr - 0.7, POCKET_Y)])
     # left strip: A's output fin carries on down between J1/J2 and fuse A (1 mm in:
     # clear of the tab), cross fin between J2 and J1, end fin left of A-
-    fins.append([(xa + 0.3, POCKET_Y), (xa - 0.7, POCKET_Y + 1.0), (xa - 0.7, Y1)])
     fins.append([(X0, J_WALL_Y), (xa - 0.7, J_WALL_Y)])
+    # input strip (Shawn 2026-12-27): A- pocket closed underneath (wall between HV- IN and
+    # F1-), and a wall under J1, so each input terminal has its own cell
+    fins.append([(X0, POCKET_Y), (xa - 0.7, POCKET_Y)])
+    fins.append([(X0, IN_J1_WALL_Y), (xa - 0.7, IN_J1_WALL_Y)])
     fins.append([(X0, Y0), (X0, POCKET_Y)])
     # right end: fin right of D+, stepped out past fuse D's tab
-    fins.append([(xd + 15.7, Y0), (xd + 15.7, POCKET_Y), (xd + 16.7, POCKET_Y + 1.0), (xd + 16.7, Y1)])
+    fins.append([(xd + 16.7, Y0), (xd + 16.7, Y1)])
     fin = unary_union([LineString(f).buffer(T / 2, cap_style=2, join_style=2) for f in fins])
     # tall arcs round the corner screws (part of the rail outline near each corner)
     arcs = unary_union([Point(hx, hy).buffer(CORNER_R + T / 2 + 0.01, 64) for hx, hy in L.HOLES[:4]])
@@ -164,7 +176,7 @@ def divider_plan():
     # the whole fuse field; full height in the - channels between fuses and the right-hand
     # strip, where there is no metal. The B / C channel keeps its silk window clear.
     rib = unary_union([LineString([(L.CH_X[0] - 0.7, y), (L.CH_X[-1] + 16.7, y)]).buffer(T / 2, cap_style=2)
-                       for y in RIB_YS])
+                       for y in RIB_LOW_YS])
     rib = rib.difference(box(cx - 6.0, L.FUSE_TOP_Y + 3.0, cx + 6.0, FUSE_MID - T / 2 - 0.1))
     rib = rib.difference(Point(cx, cy).buffer(CTR_R[0] + 0.5, 64))      # keep the centre screw bore clear
     for xl, xr in zip(L.CH_X, L.CH_X[1:]):
@@ -243,16 +255,24 @@ def build_divider():
     # skirt just outside the board edge, from the base floor to the rail top
     body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + T), Z_FLOOR, RAIL_H - Z_FLOOR))
     # bridges over the board margin, rail to skirt
-    for side, v in BRIDGES:
+    for side, v in bridges():
         e = PCB_GAP + T / 2
         seg = {"top": [(v, Y0), (v, -e)], "bottom": [(v, Y1), (v, L.BOARD_H + e)],
                "left": [(X0, v), (-e, v)], "right": [(X1, v), (L.BOARD_W + e, v)]}[side]
         body = body.union(poly_solid(LineString(seg).buffer(T / 2, cap_style=2), 0, RAIL_H))
+    # rail-height ring round each corner screw, concentric with it (Shawn 2026-12-27)
+    skirt_in = box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + 0.2, join_style=2)
+    for h in L.HOLES[:4]:
+        ring = Point(h).buffer(CORNER_R + T / 2, 64).difference(Point(h).buffer(CORNER_R - T / 2, 64))
+        body = body.union(poly_solid(ring.intersection(skirt_in), 0, RAIL_H))
     # margin cover (Shawn 2026-12-27): the board margin between the rail and the skirt is
     # filled with a web on the board face too, so only the silkscreen and the screws show
     band = box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + 0.2, join_style=2).difference(
         box(X0, Y0, X1, Y1).buffer(T / 2 - 0.2, join_style=2))
-    band = band.difference(unary_union(silk_windows() + [Point(h).buffer(CORNER_R, 64) for h in L.HOLES[:4]]))
+    cut = unary_union(silk_windows()).intersection(band)
+    cut = cut.buffer(-WIN_R, 32).buffer(WIN_R, 32)            # R1 on the cutouts' outside corners
+    band = band.difference(unary_union([cut] + [Point(h).buffer(CORNER_R - T / 2, 64) for h in L.HOLES[:4]]))
+    band = band.buffer(-WIN_R, 32).buffer(WIN_R, 32)          # and on their inside corners
     body = body.union(poly_solid(band, 0, WEB_T))
     # flange (Shawn 2026-12-27): a plate from the skirt out to the base's outline, at the lug
     # level, so the divider's footprint matches the base; notched round each M5 ear for the
@@ -274,21 +294,51 @@ def build_divider():
     return body
 
 
+def bridges():
+    """rail-to-skirt bridges over the board margin: evenly spaced candidates on each side,
+    top ones midway between the channel label windows; any that would cross a silk window or a
+    corner screw ring is dropped (so they follow the layout instead of fixed positions)"""
+    import numpy as np
+    tw = sorted(w.bounds for w in silk_windows() if w.bounds[1] < Y0)
+    cand = ([("top", (a[2] + b[0]) / 2) for a, b in zip(tw, tw[1:])]
+            + [("left", y) for y in np.linspace(Y0 + 8, Y1 - 8, 5)]
+            + [("right", y) for y in np.linspace(Y0 + 8, Y1 - 8, 4)]
+            + [("bottom", x) for x in np.linspace(X0 + 15, X1 - 15, 5)])
+    keep_out = unary_union([w.buffer(1.5) for w in silk_windows()]
+                           + [Point(h).buffer(CORNER_R + T) for h in L.HOLES[:4]])
+    out = []
+    for side, v in cand:
+        e = PCB_GAP + T / 2
+        seg = {"top": [(v, Y0), (v, -e)], "bottom": [(v, Y1), (v, L.BOARD_H + e)],
+               "left": [(X0, v), (-e, v)], "right": [(X1, v), (L.BOARD_W + e, v)]}[side]
+        if not LineString(seg).buffer(T / 2).intersects(keep_out):
+            out.append((side, float(v)))
+    return out
+
+
 def silk_windows():
-    """windows in the margin cover over each top-side silk item outside the divider frame
-    (fuse labels, + / -, HV IN): the item's box plus SILK_CLR, read from the board"""
+    """windows in the margin cover over the top-side silk outside the divider frame: each
+    item's box plus SILK_CLR, read from the board. A channel's labels (F-label, fuse part
+    number, - and +) share one window, their convex hull, for a continuous profile
+    (Shawn 2026-12-27); the HV IN labels get one each."""
     import pcbnew
     b = pcbnew.LoadBoard(os.path.join(HERE, "..", "kicad", "hvdc_bus.kicad_pcb"))
     frame = box(X0, Y0, X1, Y1)
-    out = []
+    groups = {}
     for d in b.GetDrawings():
         if d.GetLayer() != pcbnew.F_SilkS:
             continue
         bb = d.GetBoundingBox()
         r = box(*(pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
-        if not frame.buffer(-T).contains(r):
-            out.append(r.buffer(SILK_CLR, join_style=2))
-    return out
+        if frame.buffer(-T).contains(r):
+            continue
+        c = r.centroid
+        if c.y < Y0:                                   # top margin: group by channel
+            key = ("ch", min(range(len(L.CH_X)), key=lambda i: abs(L.CH_X[i] - c.x)))
+        else:
+            key = ("item", len(groups))
+        groups.setdefault(key, []).append(r.buffer(SILK_CLR, join_style=2))
+    return [unary_union(g).convex_hull for g in groups.values()]
 
 
 def ears_xy():
