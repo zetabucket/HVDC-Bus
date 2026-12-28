@@ -79,9 +79,9 @@ OUT_PITCH = round(M5_LEG_DX / 2 + M5_PAD[0] / 2 + M4_LEG_DX / 2 + M4_PAD[0] / 2 
 OUT_Y = 12.0             # output terminal row
 
 # ---------------------------------------------------------------- holes
-HOLE_D = 4.3             # M4 clearance, non-plated
-WASHER_D = 9.0           # M4 DIN 125 washer
-HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (7.0)
+HOLE_D = 3.4             # M3 clearance, plated (M3 screws per Shawn 2026-12-27; was M4)
+WASHER_D = 7.0           # M3 DIN 125 washer
+HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (6.0)
 HOLE_INSET = 6.0
 
 # ---------------------------------------------------------------- floorplan

@@ -99,16 +99,16 @@ def main():
     # the mounting face (Shawn 2026-12-26): a hard, creep-free clamp face instead of bare
     # laminate. No net (chassis through the screw); other copper keeps HV_CLR from the pad,
     # which is the HOLE_KEEP_R ring.
-    s = head("MountingHole_M4_HV", f"M4 plated, {L.WASHER_D} mm pad for the washer, {L.HV_CLR} mm HV clearance ring",
+    s = head("MountingHole_M3_HV", f"M3 plated, {L.WASHER_D} mm pad for the washer, {L.HV_CLR} mm HV clearance ring",
              "exclude_from_pos_files exclude_from_bom")
     s += (f'  (pad "" thru_hole circle (at 0 0) (size {f(L.WASHER_D)} {f(L.WASHER_D)}) '
           f'(drill {f(L.HOLE_D)}) (layers "*.Cu" "*.Mask") (clearance {f(L.HV_CLR)}))\n')
     s += text("reference", "REF**", 0, -6, "F.Fab", 1.0, hide=True)
-    s += text("value", "M4", 0, 6, "F.Fab", 1.0, hide=True)
+    s += text("value", "M3", 0, 6, "F.Fab", 1.0, hide=True)
     s += circle("F.SilkS", 0, 0, L.WASHER_D / 2 + 0.3, 0.15)
     s += circle("F.Fab", 0, 0, L.HOLE_KEEP_R, 0.1)
     s += circle("F.CrtYd", 0, 0, L.WASHER_D / 2 + 0.5, 0.05)
-    save("MountingHole_M4_HV", s)
+    save("MountingHole_M3_HV", s)
     print("footprints ->", OUT)
 
 

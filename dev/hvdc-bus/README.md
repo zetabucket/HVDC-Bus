@@ -74,11 +74,11 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 `kicad/HVDCBus.3dshapes/` for the renders `docs/hvdc_bus_mech_{iso,top,under}.png`. Run after `gen_pcb.py`; it checks
 both parts against the parts' envelopes and the board (must be 0).
 
-- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), a 5 mm drafted rib grid under
+- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), a 5 mm drafted hex (honeycomb) rib pattern under
   the floor with a rim, a lip round the board, and four corner ears (dia 5.5, for M5 with compression limiters) for
   the outer IP67 enclosure. 166 x 122 x 11 mm, about 77 g in PC.
-- **PCB to base:** five thread-forming screws for plastic (EJOT PT K40 or Plastite #8, ~M4 x 8) through the plated
-  M4 holes into bosses (OD 9 = the washer pad, pilot 3.2, blind).
+- **PCB to base:** five M3 class thread-forming screws for plastic (EJOT PT K30 or Plastite #4, ~M3 x 8) through the
+  plated M3 holes into bosses (OD 7 = the washer pad, pilot 2.4, blind).
 - **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over
   the board margin (between the labels) to a skirt just outside the board edge that stands on the base floor. Eight
   lugs take M3 class plastites (EJOT PT K30, ~M3 x 8) into base bosses (OD 6, pilot 2.4). No holes in the board.
@@ -92,6 +92,6 @@ cover it with 0.3 mm to spare and it keeps 0.5 mm from every pad.
 
 ## Mounting holes
 
-The five M4 holes are plated (4.3 finished) with a 9 mm pad on both faces, the size of the DIN 125 washer, for a hard
+The five M3 holes are plated (3.4 finished) with a 7 mm pad on both faces, the size of the DIN 125 washer, for a hard
 clamp face that won't creep like bare laminate. No net: the pad is at chassis potential through the screw. HV copper
-keeps 2.5 mm from the pad (the 7.0 mm keep-out radius).
+keeps 2.5 mm from the pad (the 6.0 mm keep-out radius).

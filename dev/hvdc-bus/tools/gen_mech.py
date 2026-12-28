@@ -7,11 +7,11 @@ way (the earlier snap-in divider and its 3 mm board holes are gone).
 Stack (z = 0 at the board's top face):
   base floor  FLOOR_T thick, top at Z_FLOOR = -(1.6 board + STANDOFF); STANDOFF clears
               the terminal legs (4.0 long, 2.4 below the board) by 1.6
-  PCB bosses  one under each of the five plated M4 holes, OD = the 9 mm washer pad,
-              up to the board's underside; pilot for an EJOT PT K40 / Plastite #8
-              (M4 class) thread-forming screw, head on the top washer pad
+  PCB bosses  one under each of the five plated M3 holes, OD = the 7 mm washer pad,
+              up to the board's underside; pilot for an EJOT PT K30 / Plastite #4
+              (M3 class) thread-forming screw, head on the top washer pad
   lip         a low wall round the board outline that locates the divider skirt
-  ribs        a drafted grid under the floor, plus a rim
+  ribs        a drafted honeycomb (hex) rib pattern under the floor, plus a rim
   ears        four corner holes for the outer IP67 enclosure (dia 5.5, M5 with a
               compression limiter)
   divider     the barrier fins / web / ribs from before (one potential per cell,
@@ -29,7 +29,7 @@ import math
 import os
 
 import cadquery as cq
-from shapely.geometry import LineString, Point, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 import layout as L
@@ -68,11 +68,11 @@ Z_FLOOR = Z_PCB_BOT - STANDOFF          # floor top (-5.6)
 FLOOR_T = 2.0
 RIB_D = 5.0                # under-floor rib depth
 RIB_W = 1.5                # under-floor rib width (nominal)
-RIB_PITCH = 20.0
+HEX_R = 11.0               # under-floor honeycomb: hexagon corner radius (19 mm across flats)
 BASE_M = 11.0              # base outline past the board edge
 BASE_R = 4.0               # base corner radius
 LIP = (3.0, 3.0 + T)       # lip inner / outer offset from the board edge, up to the board's underside
-PT40 = (3.2, 9.0)          # PCB screw boss: pilot (0.8 d, PC) and OD (= the washer pad)
+PT30P = (2.4, L.WASHER_D)  # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (= the washer pad)
 PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
 LUG_T = 2.5                # divider lug plate, on top of the lip / bosses
@@ -245,21 +245,28 @@ def build_base():
     body = body.union(poly_solid(board_ring(*LIP), Z_FLOOR, STANDOFF))
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
-        body = body.union(poly_solid(Point(hx, hy).buffer(PT40[1] / 2, 48), Z_FLOOR, STANDOFF))
+        body = body.union(poly_solid(Point(hx, hy).buffer(PT30P[1] / 2, 48), Z_FLOOR, STANDOFF))
     for lx, ly in LUGS:
         body = body.union(poly_solid(Point(lx, ly).buffer(PT30[1] / 2, 48), Z_FLOOR, STANDOFF))
     # ear pads for the enclosure screws / compression limiters
     for ex, ey in ears:
         body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 48), Z_FLOOR, 2.0))
     # under-floor ribs (grid + rim), drafted downward: built upward, then mirrored
-    grid = []
+    # honeycomb (Shawn 2026-12-27): pointy-top hexagons, HEX_R corner radius
     x0, y0, x1, y1 = outline.bounds
-    xs = [x0 + 1.0 + RIB_W / 2] + [x for x in [x0 + k * RIB_PITCH for k in range(1, 20)] if x < x1 - 2] + [x1 - 1.0 - RIB_W / 2]
-    ys = [y0 + 1.0 + RIB_W / 2] + [y for y in [y0 + k * RIB_PITCH for k in range(1, 20)] if y < y1 - 2] + [y1 - 1.0 - RIB_W / 2]
-    for x in xs:
-        grid.append(LineString([(x, y0), (x, y1)]).buffer(RIB_W / 2, cap_style=2))
-    for y in ys:
-        grid.append(LineString([(x0, y), (x1, y)]).buffer(RIB_W / 2, cap_style=2))
+    dx, dy = math.sqrt(3) * HEX_R, 1.5 * HEX_R
+    grid = []
+    j = 0
+    y = y0
+    while y < y1 + HEX_R:
+        x = x0 + (dx / 2 if j % 2 else 0)
+        while x < x1 + dx:
+            hexa = Polygon([(x + HEX_R * math.cos(math.radians(90 + 60 * k)),
+                             y + HEX_R * math.sin(math.radians(90 + 60 * k))) for k in range(6)])
+            grid.append(hexa.exterior.buffer(RIB_W / 2, join_style=2))
+            x += dx
+        y += dy
+        j += 1
     grid.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
     grid = unary_union(grid).intersection(outline.buffer(-0.3))
     for ex, ey in ears:
@@ -269,7 +276,7 @@ def build_base():
     body = body.union(under)
     # pilots (blind, 0.6 floor left) and the ear holes
     bot = Z_FLOOR - FLOOR_T + 0.6
-    for (hx, hy), d in [((x, y), PT40[0]) for x, y in L.HOLES] + [((x, y), PT30[0]) for x, y in LUGS]:
+    for (hx, hy), d in [((x, y), PT30P[0]) for x, y in L.HOLES] + [((x, y), PT30[0]) for x, y in LUGS]:
         body = body.cut(cq.Workplane("XY").circle(d / 2).extrude(Z_PCB_BOT - bot + 1).translate((hx, by(hy), bot)))
     for ex, ey in ears:
         body = body.cut(cq.Workplane("XY").circle(EAR_D / 2).extrude(30).translate((ex, by(ey), -20)))
