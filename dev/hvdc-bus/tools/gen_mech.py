@@ -59,19 +59,23 @@ WEB_T = 1.5                # web lying on the board face
 WEB_CLR = 0.5              # web cut-out clearance round pads and bodies
 RIB_H = 6.0                # cross ribs under the fuse bodies (Littelfuse body / caps bottom ~6.6)
 RIB_PITCH = 13.0           # target cross-rib pitch (was 8.5; less density per Shawn 2026-12-27)
-CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2 + FIN_H / 2 * TAN   # arc round a corner screw head
+CORNER_R = L.WASHER_D / 2 + 0.5 + FIN_T / 2 + FIN_H / 2 * TAN   # arc round a corner screw head
 # cross ribs in the - channels between fuses: evenly spaced from the pocket under the -
 # terminal to the bottom rail (Shawn 2026-12-27, equal rib spacing). Only those under the
 # fuse bodies (clear of the fuse terminal blocks) also run, low, across the fuse channels.
 _n = round((Y1 - (27.6 + L.PAD_TOP)) / RIB_PITCH)
 RIB_YS = [(27.6 + L.PAD_TOP) + (Y1 - (27.6 + L.PAD_TOP)) * k / _n for k in range(1, _n)]
 RIB_LOW_YS = [y for y in RIB_YS if abs(y - (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2) < 18.0]
-POCKET_Y = 27.8 + L.PAD_TOP   # cross fin (27.8: 30 mm tall wall foot clears the terminal body) under the - terminals: pads end 26.7, fuse tabs start 28.5 (+ pad)
+POCKET_Y = 28.6 + L.PAD_TOP   # cross fin (28.6: the 3 mm wall foot, 2.3 mm half width, clears the - terminal body) under the - terminals: pads end 26.7, fuse tabs start 28.5 (+ pad)
 FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
 J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
 IN_J2_WALLS_Y = (L.IN_NEG_Y - L.OUT_HY["M5"] - 1.0 - T / 2, L.IN_NEG_Y + L.OUT_HY["M5"] + 1.0 + T / 2)   # just above / below J2
 IN_J1_WALL_Y = L.IN_POS_Y + L.OUT_HY["M5"] + 1.0 + T / 2   # under J1's pads
-CTR_R = (L.WASHER_D / 2 + 0.5, L.WASHER_D / 2 + 0.5 + FIN_T)   # centre screw tube (5.0 / 8.0)
+# centre screw tube (Shawn 2026-12-28, uniform thickness): the B/C channel walls bend round
+# the screw as a FIN_T ring tangent to both walls, so the bore at mid height is the gap
+# between the walls' inner faces (5.8; 5.0 at the board, washer 3.5) - no thick lumps
+_ctr_mid = ((L.CH_X[2] - 0.7) - (L.CH_X[1] + 16.7)) / 2 - FIN_T / 2
+CTR_R = (_ctr_mid - FIN_H / 2 * TAN, _ctr_mid + FIN_T)   # (bore at the board, ring outer at mid height)
 PCB_GAP = 0.5              # board edge to the skirt's inner face
 # bridges from the rails to the skirt, over the board margin, between the labels
 
@@ -146,6 +150,7 @@ def divider_plan():
     for hx, hy in L.PERIM_HOLES:
         outline = outline.difference(Point(hx, hy).buffer(CORNER_R, 64))
     rail = outline.exterior.buffer(T / 2, join_style=2)
+    rail_t = outline.exterior.buffer(FIN_T / 2, join_style=2)   # full-height parts of the frame
     fins = []
     xa, xd = L.CH_X[0], L.CH_X[-1]
     # output row: between - and + of each channel, and between channels
@@ -169,27 +174,26 @@ def divider_plan():
     fins.append([(X0, IN_J1_WALL_Y), (xa - 0.7, IN_J1_WALL_Y)])
     for y in IN_J2_WALLS_Y:          # walls hugging J2 above and below (Shawn 2026-12-27)
         fins.append([(X0, y), (xa - 0.7, y)])
-    fins.append([(X0, Y0), (X0, POCKET_Y)])
+    fins.append([(X0 - 0.5, Y0), (X0 - 0.5, POCKET_Y)])   # 0.5 out: 3 mm foot clears A-'s body
     # right end: fin right of D+, stepped out past fuse D's tab
     fins.append([(xd + 16.7, Y0), (xd + 16.7, Y1)])
     def fw(f):                 # pocket fins under the - terminals and the frame edge left of
-        thin = all(abs(y - POCKET_Y) < 1e-6 for _, y in f) or all(abs(x - X0) < 1e-6 for x, _ in f)
-        return T if thin else FIN_T   # A-: no room for a 4.6 mm foot between terminal and fuse tab
+        return FIN_T          # every wall 3 mm (Shawn 2026-12-28: uniform wall and rib thickness)
     fin = unary_union([LineString(f).buffer(fw(f) / 2, cap_style=2, join_style=2) for f in fins])
     # tall arcs round the corner screws (part of the rail outline near each corner)
-    arcs = unary_union([Point(hx, hy).buffer(CORNER_R + T / 2 + 0.01, 64) for hx, hy in L.PERIM_HOLES])
-    bottom = box(X0 - T, Y1 - T, X1 + T, Y1 + T).intersection(rail)            # bottom rail, full height:
-    fin = unary_union([fin, rail.intersection(arcs), bottom])                  # closes the fuse channels
+    arcs = unary_union([Point(hx, hy).buffer(CORNER_R + FIN_T / 2 + 0.01, 64) for hx, hy in L.PERIM_HOLES])
+    bottom = box(X0 - FIN_T, Y1 - FIN_T, X1 + FIN_T, Y1 + FIN_T).intersection(rail_t)   # bottom rail, full height:
+    fin = unary_union([fin, rail_t.intersection(arcs), bottom])                  # closes the fuse channels
     cx, cy = L.CENTER_HOLE
     tube = Point(cx, cy).buffer(CTR_R[1], 64)
     fin = unary_union([fin, tube]).difference(Point(cx, cy).buffer(CTR_R[0] + FIN_H / 2 * TAN, 64))
-    fin = fin.intersection(outline.buffer(T / 2, join_style=2))
+    fin = fin.intersection(outline.buffer(FIN_T / 2, join_style=2))
     # the same fins as simple pieces (one per straight run, square ends overlapping at
     # the joints): a drafted extrusion of the whole network fails in the CAD kernel
     pieces = [LineString([p, q]).buffer(fw(f) / 2, cap_style=3, join_style=2) for f in fins for p, q in zip(f, f[1:])]
-    pieces += list(getattr(rail.intersection(arcs), "geoms", [rail.intersection(arcs)]))
+    pieces += list(getattr(rail_t.intersection(arcs), "geoms", [rail_t.intersection(arcs)]))
     pieces += [bottom, tube.difference(Point(cx, cy).buffer(CTR_R[0] + FIN_H / 2 * TAN, 64))]
-    pieces = [p.intersection(outline.buffer(T / 2, join_style=2)) for p in pieces]
+    pieces = [p.intersection(outline.buffer(FIN_T / 2, join_style=2)) for p in pieces]
     # input terminal walls carried on, full height, over the margin to the skirt at the
     # board edge (Shawn 2026-12-27)
     # (the HV+ IN label is centred on J1 to make room for J_WALL_Y); likewise the walls between
@@ -222,13 +226,14 @@ def divider_plan():
         pieces += [LineString([(xl + 16.7, y), (xr - 0.7, y)]).buffer(FIN_T / 2, cap_style=3) for y in ys]
         if abs((xl + xr) / 2 + L.FUSE_DX - cx) < 1:     # full-height walls closing the label
             e = 0.4 + FIN_H / 2 * TAN + FIN_T / 2        # window top and bottom (Shawn 2026-12-27),
-            for y in (L.FUSE_TOP_Y + 3.0 - e, L.FUSE_TOP_Y + 27.0 + e, cy):   # feet clear of the silk;
+            for y in (L.FUSE_TOP_Y + 3.0 - e,):   # feet clear of the silk; the screw tube closes the bottom
+                # (a rib through the tube and a bottom wall only made thick lumps, Shawn 2026-12-28);
                 # cy: the centre screw tube tied to both side walls (Shawn 2026-12-27)
                 pieces.append(LineString([(xl + 16.7, y), (xr - 0.7, y)]).buffer(FIN_T / 2, cap_style=3)
                               .difference(Point(cx, cy).buffer(CTR_R[0] + FIN_H / 2 * TAN, 64)))
     # base web: the whole frame area less the parts' footprints, the centre screw and the
     # centre silk block (warning stays visible)
-    web = outline.buffer(T / 2, join_style=2)
+    web = outline.buffer(FIN_T / 2, join_style=2)
     cut = []
     def rect(cx, cy, w, h):
         cut.append(box(cx - w / 2 - WEB_CLR, cy - h / 2 - WEB_CLR, cx + w / 2 + WEB_CLR, cy + h / 2 + WEB_CLR))

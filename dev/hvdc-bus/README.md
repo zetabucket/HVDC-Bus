@@ -90,10 +90,9 @@ both parts against the parts' envelopes and the board (must be 0).
   read from the board) and the corner screws. A 2 mm flange at the lug level runs out to the base's outline, notched
   R8 round each M5 ear for the washer and a socket. The lug screw holes have 1 deg draft. Divider about 99 g in PC.
   Walls and full-height ribs are 30 mm tall and 3 mm thick at mid height (4.6 mm at the foot after draft), with a 0.5 mm x 2 mm
-  solder relief in the foot wherever one passes a terminal pad; the pocket fins under the - terminals and the top-left frame
-  edge stay 2 mm (no room beside the terminal body). The walls round HV- IN and HV+ IN (HV+ IN label centred on J1) and the walls between
-  output channels run on over the margin to the skirt; the wall under J1 stops at the bottom-left screw ring. The centre label window has walls top and bottom and a rib through
-  the centre screw tube. Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (about 13.6 mm; the centre channel only below the screw), and only
+  solder relief in the foot wherever one passes a terminal pad; every full-height wall, rib, corner arc and the bottom rail is the same
+  3 mm (Shawn 2026-12-28); the centre screw tube is a 3 mm ring tangent to the B/C walls (bore 5.0 at the board). The walls round HV- IN and HV+ IN (HV+ IN label centred on J1) and the walls between
+  output channels run on over the margin to the skirt; the wall under J1 stops at the bottom-left screw ring. The centre label window has a wall at the top; the screw tube closes it below. Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (about 13.6 mm; the centre channel only below the screw), and only
   those under the fuse bodies run low across the fuse channels. The input strip has a cell per terminal (walls
   under the A- pocket, hugging J2 above and below, between J2 and J1, under J1). A rail-height ring sits concentric round each corner screw, blended into the skirt with R2 fillets.
   Label windows: one per channel (convex hull of its labels), R1 on every cutout corner. Margin bridges sit in line with the walls
