@@ -127,13 +127,26 @@ class Board:
             self.b.Add(s)
 
     def edge(self):
-        s = pcbnew.PCB_SHAPE(self.b)
-        s.SetShape(pcbnew.SHAPE_T_RECT)
-        s.SetStart(V(0, 0))
-        s.SetEnd(V(L.BOARD_W, L.BOARD_H))
-        s.SetLayer(pcbnew.Edge_Cuts)
-        s.SetWidth(mm(0.1))
-        self.b.Add(s)
+        """board outline: straight sides and BOARD_R corner arcs centred on the corner screws"""
+        W, H, r = L.BOARD_W, L.BOARD_H, L.BOARD_R
+        def add(shape, a, b, c=None):
+            s = pcbnew.PCB_SHAPE(self.b)
+            s.SetShape(shape)
+            if c is None:
+                s.SetStart(V(*a))
+                s.SetEnd(V(*b))
+            else:
+                s.SetCenter(V(*c))
+                s.SetStart(V(*a))
+                s.SetArcAngleAndEnd(pcbnew.EDA_ANGLE(90.0, pcbnew.DEGREES_T), True)
+            s.SetLayer(pcbnew.Edge_Cuts)
+            s.SetWidth(mm(0.1))
+            self.b.Add(s)
+        for a, b in (((r, 0), (W - r, 0)), ((W, r), (W, H - r)), ((W - r, H), (r, H)), ((0, H - r), (0, r))):
+            add(pcbnew.SHAPE_T_SEGMENT, a, b)
+        for start, c in (((W - r, 0), (W - r, r)), ((W, H - r), (W - r, H - r)),
+                         ((r, H), (r, H - r)), ((0, r), (r, r))):
+            add(pcbnew.SHAPE_T_ARC, start, None, c)
 
 
 def add_logo(bd, cx, cy, size, layer=pcbnew.F_SilkS):
@@ -190,7 +203,7 @@ def build():
         bd.place(comps[f"J{2*i+4}"], x - L.OUT_PITCH / 2, L.OUT_Y, L.OUT_ROT)   # - (M4), left
     for i, (x, y) in enumerate(L.HOLES):
         bd.place(comps[f"H{i+1}"], x, y)
-        bd.keepout_circle(x, y, L.HOLE_KEEP_R)
+        bd.keepout_circle(x, y, L.HOLE_KEEP[i])
 
     # Every net is poured identically on both layers and the nets never overlap in
     # plan (see layout.py), so no + / - pair is separated only by the laminate.
@@ -226,14 +239,15 @@ def build():
     # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.
     mx = L.CENTER_HOLE[0]
     y0 = L.FUSE_TOP_Y + 4.5
-    bd.silk(mx, y0, L.BOARD_NAME, 1.8)
-    bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3)
-    add_logo(bd, mx, y0 + 8.0, 8.0)
-    bd.silk(mx, y0 + 14.2, "DANGER", 1.4)
-    bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.15)
-    bd.silk(mx, y0 + 18.2, "500 V DC", 1.4)
-    bd.silk(mx, y0 + 20.0, "M5 2.5 N*m", 0.9, bold=False)
-    bd.silk(mx, y0 + 21.4, "M4 2.8 N*m", 0.9, bold=False)
+    k = 0.78                 # scaled to fit between the 3 mm divider walls' feet (Shawn 2026-12-27)
+    bd.silk(mx, y0, L.BOARD_NAME, 1.8 * k)
+    bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3 * k)
+    add_logo(bd, mx, y0 + 8.0, 8.0 * k)
+    bd.silk(mx, y0 + 14.2, "DANGER", 1.4 * k)
+    bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.15 * k)
+    bd.silk(mx, y0 + 18.2, "500 V DC", 1.4 * k)
+    bd.silk(mx, y0 + 20.0, "M5 2.5 N*m", 0.8, bold=False)
+    bd.silk(mx, y0 + 21.4, "M4 2.8 N*m", 0.8, bold=False)
     bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 4.0, f"{L.BOARD_NAME}  {L.BOARD_REV}", 2.0, pcbnew.B_SilkS)
     bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 0.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd

@@ -43,8 +43,19 @@ function tex(src,flip){const t=tl.load(src);t.encoding=THREE.sRGBEncoding;t.anis
 const fr4=new THREE.MeshStandardMaterial({color:0xbfae78,roughness:.8});
 const top=new THREE.MeshStandardMaterial({map:tex(D.top),roughness:.45,metalness:.05});
 const bot=new THREE.MeshStandardMaterial({map:tex(D.bot),roughness:.45,metalness:.05});
-const board=new THREE.Mesh(new THREE.BoxGeometry(D.W,D.T,D.H),[fr4,fr4,top,bot,fr4,fr4]);
-board.position.y=-D.T/2;scene.add(board);
+// board: corners rounded concentric with the corner screws (radius D.R)
+const bs=new THREE.Shape(),BR=D.R,w2=D.W/2,h2=D.H/2;
+bs.moveTo(-w2+BR,-h2);bs.lineTo(w2-BR,-h2);bs.absarc(w2-BR,-h2+BR,BR,-Math.PI/2,0);bs.lineTo(w2,h2-BR);
+bs.absarc(w2-BR,h2-BR,BR,0,Math.PI/2);bs.lineTo(-w2+BR,h2);bs.absarc(-w2+BR,h2-BR,BR,Math.PI/2,Math.PI);
+bs.lineTo(-w2,-h2+BR);bs.absarc(-w2+BR,-h2+BR,BR,Math.PI,1.5*Math.PI);
+const board=new THREE.Group();scene.add(board);
+const side=new THREE.Mesh(new THREE.ExtrudeGeometry(bs,{depth:D.T,bevelEnabled:false,curveSegments:24}),[new THREE.MeshBasicMaterial({visible:false}),fr4]);
+side.rotation.x=Math.PI/2;board.add(side);              // shape y -> scene z, extruded down from y=0
+for(const [mat,y,isTop] of [[top,0.01,true],[bot,-D.T-0.01,false]]){
+  const g=new THREE.ShapeGeometry(bs,24);g.rotateX(isTop?-Math.PI/2:Math.PI/2);
+  const p=g.attributes.position,uv=g.attributes.uv;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);uv.setXY(i,(x+w2)/D.W,isTop?(h2-z)/D.H:(z+h2)/D.H)}
+  const mm=new THREE.Mesh(g,mat);mm.position.y=y;board.add(mm)}
 const tin=new THREE.MeshStandardMaterial({color:0xcfd0cc,roughness:.35,metalness:.85});
 const steel=new THREE.MeshStandardMaterial({color:0x9a9ea3,roughness:.3,metalness:.9});
 const dark=new THREE.MeshStandardMaterial({color:0x222222,roughness:.6});

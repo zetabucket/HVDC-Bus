@@ -89,6 +89,7 @@ CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
 BOARD_PAD = 5.0          # extra margin on every edge (Shawn 2026-12-27: board +10 mm each way, so the
                          # corner screws sit further from the terminals and the wires exit cleanly)
+PAD_BOT = 0.0            # bottom edge: no extra margin either (dead space, Shawn 2026-12-27)
 PAD_TOP = 0.0            # top (output) edge keeps no extra margin: dead space (Shawn 2026-12-27)
 CH_X0 = 20.0 + BOARD_PAD # channel A centre: A- pads clear the top-left perimeter hole
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
@@ -99,7 +100,15 @@ FUSE_X = [x + FUSE_DX for x in CH_X]
 # Right edge: channel D's bus-side fuse pads keep HOLE_KEEP_R from the corner screw.
 _px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
 _dy = 0.9                                                  # pad bottom to screw centre, y
-BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2 + BOARD_PAD
+# Right-hand screws (Shawn 2026-12-27): pulled in to the limit of 1 kV creepage from the
+# copper: IEC 60664-1, pollution degree 2, material group III (FR4), 1000 V -> 5.0 mm from
+# the washer pad edge to any pad. Both sit on one x, set by the tighter of D's bus pad
+# (bottom) and D's + output pads (top); the board's right edge is HOLE_INSET past them.
+CREEP_1KV = 5.0
+KEEP_R_1KV = WASHER_D / 2 + CREEP_1KV               # 8.5
+_m5_r = CH_X[-1] + OUT_PITCH / 2 + M5_LEG_DY / 2 + M5_PAD[1] / 2      # D+ pads right edge
+RIGHT_X = None                                       # set below, once OUT_Y0 is known
+BOARD_W = None
 
 # Copper topology (per Shawn 2026-12-26): HV+ and HV- copper never overlap in plan,
 # on either layer, so no + / - pair is separated only by the 1.6 mm laminate. Each
@@ -141,7 +150,7 @@ OUT_Y1 = FUSE_TOP_Y + _m4_hy + 0.15  # OUT bottom edge (covers the fuse terminal
 BUS_Y0 = FUSE_BOT_Y - _m4_hy         # bus-side fuse pad row
 BUS_Y1 = FUSE_BOT_Y + _m4_hy
 _PHOLE_CLR = 3.5 + 1.5 + 1.5         # perimeter hole centre inset + hole radius + copper clearance
-BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2 + BOARD_PAD   # (bottom pad only) bottom: bus pads keep 1.5 from the bottom perimeter holes
+BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2 + PAD_BOT   # bottom: bus pads keep 1.5 from the bottom perimeter holes
 _e = 2.5                             # EDGE_CLR (defined above)
 NEG_BAND_Y0 = OUT_Y1 + HV_CLR        # HV- band top, 2.5 below the OUT bars
 _span = (BOARD_H - _e) - NEG_BAND_Y0 - HV_CLR
@@ -153,9 +162,22 @@ NEG_X0 = CH_X0 + NEG_TOOTH[0]        # HV- band left end (channel A's tooth)
 # Centre screw midway between fuses B and C, on the gap between the HV- band and
 # the HV+ pour, so its keep-out takes the same bite out of each.
 CENTER_HOLE = ((FUSE_X[1] + FUSE_X[2]) / 2, (NEG_BAND_Y1 + BUS_TOP) / 2)
-HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
-         (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
-         CENTER_HOLE]
+_x_br = _px + (KEEP_R_1KV ** 2 - _dy ** 2) ** 0.5                     # clear of D's bus pad
+_x_tr = _m5_r + max(0.0, KEEP_R_1KV ** 2 - (OUT_Y0 - HOLE_INSET) ** 2) ** 0.5   # clear of D+ pads
+RIGHT_X = math.ceil(max(_x_br, _x_tr) * 10) / 10
+BOARD_W = RIGHT_X + HOLE_INSET
+# Bottom-edge screw between F2 and F3 (Shawn 2026-12-27), under the centre screw, midway
+# between fuse B's and C's bus pads (they clear its 500 V keep-out by > 3 mm).
+BOTTOM_HOLE = (CENTER_HOLE[0], BOARD_H - HOLE_INSET)
+HOLES = [(HOLE_INSET, HOLE_INSET), (RIGHT_X, HOLE_INSET),
+         (HOLE_INSET, BOARD_H - HOLE_INSET), (RIGHT_X, BOARD_H - HOLE_INSET),
+         CENTER_HOLE, BOTTOM_HOLE]
+PERIM_HOLES = HOLES[:4] + [BOTTOM_HOLE]
+BOARD_R = HOLE_INSET      # board corners rounded concentric with the corner screws (Shawn 2026-12-27)
+HOLE_KEEP = [HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, HOLE_KEEP_R]
+_bl = FUSE_X[1] + M4_LEG_DX / 2 + M4_PAD[0] / 2
+_cl = FUSE_X[2] - M4_LEG_DX / 2 - M4_PAD[0] / 2
+assert min(BOTTOM_HOLE[0] - _bl, _cl - BOTTOM_HOLE[0]) >= HOLE_KEEP_R, "bottom screw too close to a bus pad"
 
 IN_POS_X = 12.0 + BOARD_PAD          # J1 (HV+) and J2 (HV-) in one column (per Shawn 2026-12-26),
 IN_X = IN_POS_X                      # right of the left perimeter holes; turned 90 deg, pads +-4.5 in x
@@ -176,7 +198,7 @@ VIA_PITCH = 3.0
 VIA_EDGE = 0.3           # via pad edge to the fill edge
 VIA_PAD_CLR = 0.5        # via pad edge to any pad
 
-assert abs(BOARD_H - BOARD_PAD - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
+assert abs(BOARD_H - PAD_BOT - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,

@@ -4,4 +4,4 @@ Qty,References,MPN / description,Footprint
 2,F1 F2,"Littelfuse 10EV020.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53
 1,F3,"Littelfuse 10EV030.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53
 1,F4,"Littelfuse 10EV040.ZXPISO (hand-fit, M4 screws)",ISO_Fuse_53
-5,H1 H2 H3 H4 H5,-,MountingHole_M3_HV
+6,H1 H2 H3 H4 H5 H6,-,MountingHole_M3_HV

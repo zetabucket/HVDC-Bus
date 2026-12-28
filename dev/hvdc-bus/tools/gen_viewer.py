@@ -127,7 +127,7 @@ def mech_mesh(name):
 
 def main():
     b = pcbnew.LoadBoard(PCB)
-    data = dict(W=L.BOARD_W, H=L.BOARD_H, T=L.BOARD_T, top=face(b, pcbnew.F_Cu, pcbnew.F_SilkS, False),
+    data = dict(W=L.BOARD_W, H=L.BOARD_H, T=L.BOARD_T, R=L.BOARD_R, top=face(b, pcbnew.F_Cu, pcbnew.F_SilkS, False),
                 bot=face(b, pcbnew.B_Cu, pcbnew.B_SilkS, True), parts=parts(b),
                 mech=[dict(n=n, c=c, **m) for n, c in MECH_PARTS if (m := mech_mesh(n))])
     tpl = open(os.path.join(HERE, "viewer_template.html")).read()
