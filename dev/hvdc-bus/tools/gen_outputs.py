@@ -127,3 +127,5 @@ if __name__ == "__main__":
     jlc()
     renders()
     renders_3d()
+    import gen_viewer           # keep the interactive viewer in step with the board (Shawn 2026-12-27)
+    gen_viewer.main()

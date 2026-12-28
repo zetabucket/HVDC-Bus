@@ -32,6 +32,6 @@ def components():
         c.append(dict(ref=f"J{2*i+4}", value=f"{ch}- return", footprint=f"{LIB}:STEIPU_ST-303_M4",
                       mpn="STEIPU ST-303-43H2", lcsc="C48687438", pins={str(k): "HV_N" for k in range(1, 5)}))
     for i in range(len(L.HOLES)):
-        c.append(dict(ref=f"H{i+1}", value="M4", footprint=f"{LIB}:MountingHole_M4_HV",
+        c.append(dict(ref=f"H{i+1}", value="M3", footprint=f"{LIB}:MountingHole_M3_HV",
                       mpn="-", lcsc="", pins={}, fitted=False))
     return c

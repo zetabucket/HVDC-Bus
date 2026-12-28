@@ -37,7 +37,7 @@ M5_H = 6.5
 M5_LEG_DX = 10.1
 M5_LEG_DY = 5.0
 M5_LEG = (1.0, 1.6)      # leg section, x by y
-M5_SLOT = (2.5, 2.5)     # maker's round dia 2.5 hole (leg diagonal 1.9)
+M5_SLOT = (2.5, 2.5)     # maker's round dia 2.5 hole (91165-P025 PCB layout; leg diagonal 1.9)
 M5_PAD = (3.8, 4.0)
 
 # Fuse terminal: STEIPU ST-303-43H2 (LCSC C48687438). M4 PCB terminal, brass,
@@ -50,7 +50,7 @@ M4_H = 6.2
 M4_LEG_DX = 9.5
 M4_LEG_DY = 6.4
 M4_LEG = (1.0, 1.6)
-M4_SLOT = (1.5, 2.3)
+M4_SLOT = (2.2, 2.2)     # round dia 2.2 (no maker layout; 1.0 x 1.6 leg diagonal 1.89 + 0.3), was a 1.5 x 2.3 slot
 M4_PAD = (3.0, 3.8)
 
 # ---------------------------------------------------------------- ISO fuse
@@ -79,108 +79,126 @@ OUT_PITCH = round(M5_LEG_DX / 2 + M5_PAD[0] / 2 + M4_LEG_DX / 2 + M4_PAD[0] / 2 
 OUT_Y = 12.0             # output terminal row
 
 # ---------------------------------------------------------------- holes
-HOLE_D = 4.3             # M4 clearance, non-plated
-WASHER_D = 9.0           # M4 DIN 125 washer
-HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (7.0)
+HOLE_D = 3.4             # M3 clearance, plated (M3 screws per Shawn 2026-12-27; was M4)
+WASHER_D = 7.0           # M3 DIN 125 washer
+HOLE_KEEP_R = WASHER_D / 2 + HV_CLR   # copper-free radius around every screw (6.0)
 HOLE_INSET = 6.0
 
 # ---------------------------------------------------------------- floorplan
 CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
-CH_X0 = 20.0             # channel A centre: A- pads clear the top-left perimeter slot by 1.5
+BOARD_PAD = 5.0          # extra margin on every edge (Shawn 2026-12-27: board +10 mm each way, so the
+                         # corner screws sit further from the terminals and the wires exit cleanly)
+PAD_BOT = 0.0            # bottom edge: no extra margin either (dead space, Shawn 2026-12-27)
+PAD_TOP = 0.0            # top (output) edge keeps no extra margin: dead space (Shawn 2026-12-27)
+CH_X0 = 20.0 + BOARD_PAD # channel A centre: A- pads clear the top-left perimeter hole
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
-# ("move fuses to the right to get away from the - terminal"): the output-side
-# fuse terminal is then 16 mm from the - terminal and the OUT pour runs straight.
+# ("move fuses to the right to get away from the - terminal").
 FUSE_DX = OUT_PITCH / 2
 FUSE_X = [x + FUSE_DX for x in CH_X]
 # Right edge: channel D's bus-side fuse pads keep HOLE_KEEP_R from the corner screw.
 _px = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2          # D bus pad right edge
 _dy = 0.9                                                  # pad bottom to screw centre, y
-BOARD_W = math.ceil((_px + (HOLE_KEEP_R ** 2 - _dy ** 2) ** 0.5 + HOLE_INSET) * 2) / 2
-BOARD_H = 101.5                      # bus-side fuse pads + 1.5 mm to the bottom perimeter slots
-CENTER_HOLE = (BOARD_W / 2, BOARD_H / 2)
-HOLES = [(HOLE_INSET, HOLE_INSET), (BOARD_W - HOLE_INSET, HOLE_INSET),
-         (HOLE_INSET, BOARD_H - HOLE_INSET), (BOARD_W - HOLE_INSET, BOARD_H - HOLE_INSET),
-         CENTER_HOLE]
+# Right-hand screws (Shawn 2026-12-27): pulled in to the limit of 1 kV creepage from the
+# copper: IEC 60664-1, pollution degree 2, material group III (FR4), 1000 V -> 5.0 mm from
+# the washer pad edge to any pad. Both sit on one x, set by the tighter of D's bus pad
+# (bottom) and D's + output pads (top); the board's right edge is HOLE_INSET past them.
+CREEP_1KV = 5.0
+KEEP_R_1KV = WASHER_D / 2 + CREEP_1KV               # 8.5
+_m5_r = CH_X[-1] + OUT_PITCH / 2 + M5_LEG_DY / 2 + M5_PAD[1] / 2      # D+ pads right edge
+RIGHT_X = None                                       # set below, once OUT_Y0 is known
+BOARD_W = None
 
 # Copper topology (per Shawn 2026-12-26): HV+ and HV- copper never overlap in plan,
 # on either layer, so no + / - pair is separated only by the 1.6 mm laminate. Each
-# net is poured identically on both layers (the board is a stack of two identical
-# planar layouts):
-#   HV- : a band along the top edge above the output terminals, a tooth down onto
-#         every - (M4) output terminal, and a strip down the left edge to J2.
-#   OUT : per channel, an L from the output-side fuse terminal up to the + (M5)
-#         output terminal, which sits to the RIGHT of that channel's - terminal.
-#   HV+ : a band along the bottom edge from J1 through every bus-side fuse terminal.
+# net is poured identically on both layers. From the top edge down:
+#   output terminal row (- M4 / + M5 pairs), labels above it;
+#   OUT : per channel, a bar from the + (M5) terminal down to the output-side fuse
+#         terminal right below it;
+#   HV- : a tooth down from every - (M4) terminal, between the OUT bars, into a
+#         band across the middle of the board (under the fuse bodies), which J2
+#         feeds from the left. (Was a band over the top of the outputs; moved here
+#         to shrink the board, Shawn 2026-12-26.)
+#   HV+ : one pour from below the HV- band to the bottom edge, through every
+#         bus-side fuse terminal, fed by J1 from the left.
+# The HV- band and the HV+ pour get the same height: the current out returns.
+CU_W = 10.0                          # minimum bus bar width
 OUT_ROT = 90                         # output terminals turned 90 deg: legs run along y, so a
-                                     # divider slot fits between neighbouring terminals
+                                     # divider fits between neighbouring terminals
 OUT_HX = {"M5": M5_LEG_DY / 2 + M5_PAD[1] / 2, "M4": M4_LEG_DY / 2 + M4_PAD[1] / 2}   # 4.5 / 5.1
-OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.65 / 6.25
-OUT_Y = 22.0                         # output terminal row (overrides the value above)
-OUT_Y0 = OUT_Y - OUT_HY["M5"]        # OUT top edge, at the top of the + M5 pads
-NEG_BAND_Y1 = OUT_Y0 - HV_CLR        # HV- top band bottom edge (band is 10.35 mm wide)
-NEG_TOOTH_Y1 = OUT_Y + OUT_HY["M4"] + 0.15   # HV- tooth bottom edge (covers the M4 pads)
-NEG_TOOTH = (-13.3, -2.7)            # tooth x span relative to the channel centre (M4 pads -13.1..-2.9)
-NEG_STRIP_X1 = 12.0                  # HV- left strip right edge (J2 pads end at 11.5)
+OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.95 / 6.25
+OUT_Y0 = 13.5 + PAD_TOP              # top of the + M5 pads: A- pads clear the corner screw keep-out,
+                                     # and the labels, warning, name and logo fit above
+OUT_Y = OUT_Y0 + OUT_HY["M5"]        # output terminal row
+# Each channel's HV- tooth and its OUT bar carry the same current (out and back), so
+# they get equal width (Shawn 2026-12-26): tooth + bar + two 2.5 gaps = CH_PITCH.
+CH_BAR_W = (CH_PITCH - 2 * HV_CLR) / 2                         # 13.5
+NEG_TOOTH = (-8.0 - CH_BAR_W / 2, -8.0 + CH_BAR_W / 2)        # centred on the - terminal (x - 8)
+NEG_TOOTH_Y0 = OUT_Y - OUT_HY["M4"] - 0.15                    # tooth top (covers the M4 pads)
 
-FUSE_TOP_Y = 36.5                    # output-side terminal centre: clears the tooth by 2.5
-FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre (89.0)
-OUT_LOW = (1.5, 14.5)                # OUT lower part x span (covers the output-side fuse terminal pads)
-OUT_UP = (3.3, 12.7)                 # OUT upper part x span (covers the + M5 pads 3.5..12.5)
-OUT_SPLIT = NEG_TOOTH_Y1 + 2.5       # where the L widens to the lower part
-OUT_Y1 = FUSE_TOP_Y + 7.0            # OUT bottom edge
+_m4_hy = M4_LEG_DY / 2 + M4_PAD[1] / 2                 # unrotated M4 pads reach 5.1 in y
+# Output-side fuse terminal: its silk outline clears the + M5 terminal's above it
+# (this also keeps the fuse tab, 5.5 past the hole, clear of the M5 body).
+_sil = lambda hx, hy: hy + 0.5                         # silk outline half-height from pad reach
+FUSE_TOP_Y = math.ceil((OUT_Y + _sil(0, OUT_HY["M5"]) + _sil(0, max(M4_BODY[1] / 2, _m4_hy)) + 0.2) * 2) / 2
+FUSE_BOT_Y = FUSE_TOP_Y + FUSE_PITCH # bus-side terminal centre
+OUT_X = (NEG_TOOTH[1] + HV_CLR, CH_PITCH + NEG_TOOTH[0] - HV_CLR)   # OUT bar x span rel. to the
+                                     # channel centre: 2.5 from the HV- teeth either side
+OUT_Y1 = FUSE_TOP_Y + _m4_hy + 0.15  # OUT bottom edge (covers the fuse terminal pads)
 
-BUS_Y0 = 74.0                        # HV+ bus band top edge (both layers)
+BUS_Y0 = FUSE_BOT_Y - _m4_hy         # bus-side fuse pad row
+BUS_Y1 = FUSE_BOT_Y + _m4_hy
+_PHOLE_CLR = 3.5 + 1.5 + 1.5         # perimeter hole centre inset + hole radius + copper clearance
+BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2 + PAD_BOT   # bottom: bus pads keep 1.5 from the bottom perimeter holes
+_e = 2.5                             # EDGE_CLR (defined above)
+NEG_BAND_Y0 = OUT_Y1 + HV_CLR        # HV- band top, 2.5 below the OUT bars
+_span = (BOARD_H - _e) - NEG_BAND_Y0 - HV_CLR
+NEG_BAND_Y1 = NEG_BAND_Y0 + _span / 2 - 1.25   # HV- band vs HV+ pour: equal narrowest
+                                     # section (HV+ also loses the fuse-terminal leg holes)
+BUS_TOP = NEG_BAND_Y1 + HV_CLR       # HV+ pour top
+NEG_X0 = CH_X0 + NEG_TOOTH[0]        # HV- band left end (channel A's tooth)
 
-IN_X = 7.0                           # J1/J2 turned 90 deg: pads span +-4.5 in x
+# Centre screw midway between fuses B and C, on the gap between the HV- band and
+# the HV+ pour, so its keep-out takes the same bite out of each.
+CENTER_HOLE = ((FUSE_X[1] + FUSE_X[2]) / 2, (NEG_BAND_Y1 + BUS_TOP) / 2)
+_x_br = _px + (KEEP_R_1KV ** 2 - _dy ** 2) ** 0.5                     # clear of D's bus pad
+_x_tr = _m5_r + max(0.0, KEEP_R_1KV ** 2 - (OUT_Y0 - HOLE_INSET) ** 2) ** 0.5   # clear of D+ pads
+RIGHT_X = math.ceil(max(_x_br, _x_tr) * 10) / 10
+BOARD_W = RIGHT_X + HOLE_INSET
+# Bottom-edge screw between F2 and F3 (Shawn 2026-12-27), under the centre screw, midway
+# between fuse B's and C's bus pads (they clear its 500 V keep-out by > 3 mm).
+BOTTOM_HOLE = (CENTER_HOLE[0], BOARD_H - HOLE_INSET)
+HOLES = [(HOLE_INSET, HOLE_INSET), (RIGHT_X, HOLE_INSET),
+         (HOLE_INSET, BOARD_H - HOLE_INSET), (RIGHT_X, BOARD_H - HOLE_INSET),
+         CENTER_HOLE, BOTTOM_HOLE]
+PERIM_HOLES = HOLES[:4] + [BOTTOM_HOLE]
+BOARD_R = HOLE_INSET      # board corners rounded concentric with the corner screws (Shawn 2026-12-27)
+HOLE_KEEP = [HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, HOLE_KEEP_R]
+_bl = FUSE_X[1] + M4_LEG_DX / 2 + M4_PAD[0] / 2
+_cl = FUSE_X[2] - M4_LEG_DX / 2 - M4_PAD[0] / 2
+assert min(BOTTOM_HOLE[0] - _bl, _cl - BOTTOM_HOLE[0]) >= HOLE_KEEP_R, "bottom screw too close to a bus pad"
+
+IN_POS_X = 12.0 + BOARD_PAD          # J1 (HV+) and J2 (HV-) in one column (per Shawn 2026-12-26),
+IN_X = IN_POS_X                      # right of the left perimeter holes; turned 90 deg, pads +-4.5 in x
 IN_ROT = 90
-IN_POS_Y = 71.5                      # HV+ input terminal centre: pads clear the left perimeter slot
-IN_NEG_Y = 45.0                      # HV- input terminal centre, in the left strip
-NEG_STRIP_Y1 = IN_NEG_Y + 8.5        # HV- left strip stops just below J2's pads (no copper past the last load)
-BUS_JY = IN_POS_Y - 8.5              # HV+ bus notch top, just above J1's pads
-BUS_X1 = FUSE_X[-1] + 7.5              # HV+ bus ends just past channel D's bus terminal
+IN_NEG_Y = (NEG_BAND_Y0 + NEG_BAND_Y1) / 2   # J2 in the middle of the HV- band
+IN_POS_Y = BUS_TOP + 8.5                     # J1 near the top of the HV+ pour
+BUS_X1 = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2 + 0.25   # HV+ pour ends at D's bus pads
 NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
+BOARD_NAME = "HVBussy"
+BOARD_REV = "SAMPLE A"
+LOGO_MM = 9.0                        # sad fumo logo size
 CU_FILLET = 2.0                      # copper pour corner fillet radius
+# Heat-transfer vias between the top and bottom pours (Shawn 2026-12-26): 0.3 drill on
+# a 3 mm grid, 0.6 pad (0.15 ring, JLC minimum), tented both sides.
+VIA_DRILL = 0.3
+VIA_PAD = 0.6
+VIA_PITCH = 3.0
+VIA_EDGE = 0.3           # via pad edge to the fill edge
+VIA_PAD_CLR = 0.5        # via pad edge to any pad
 
-# ---------------------------------------------------------------- divider slots
-# Routed slots (Edge.Cuts) for press-fit dielectric divider covers, per Shawn
-# 2026-12-26: 3 mm wide x 10 mm long. Copper keeps SLOT_CLR from a slot edge (the
-# board's copper-to-edge rule); the outer edge keeps EDGE_CLR by drawing the pours
-# inset. A slot is not a conductor, and the divider only lengthens creepage, so
-# the net-to-net 2.5 mm is unchanged.
-SLOT_W = 3.0
-SLOT_L = 10.0
-SLOT_CLR = 1.5
-PSLOT_IN = 3.5                       # perimeter slot centre from the board edge (2 mm web)
-PSLOT_A0 = HOLE_INSET + WASHER_D / 2 + 1.0   # perimeter slot starts just past the corner washer
-
-def _slots():
-    s = []   # (cx, cy, vertical)
-    # between every pair of neighbouring output terminals (- / + inside a channel,
-    # + / - between channels): centred in the gap between their pads
-    xs = []
-    for x in CH_X:
-        xs += [(x - OUT_PITCH / 2, "M4"), (x + OUT_PITCH / 2, "M5")]
-    for (xa, ta), (xb, tb) in zip(xs, xs[1:]):
-        s.append(((xa + OUT_HX[ta] + xb - OUT_HX[tb]) / 2, OUT_Y, True))
-    # between neighbouring fuses, at mid fuse
-    for xa, xb in zip(FUSE_X, FUSE_X[1:]):
-        s.append(((xa + xb) / 2, (FUSE_TOP_Y + FUSE_BOT_Y) / 2, True))
-    # between the HV+ (J1) and HV- (J2) input terminals, across the gap between
-    # the HV- strip and the HV+ bus notch (per Shawn 2026-12-26)
-    s.append((IN_X, (NEG_STRIP_Y1 + BUS_JY) / 2, False))
-    # perimeter, both edges beside every corner screw
-    a = PSLOT_A0 + SLOT_L / 2
-    for cx in (a, BOARD_W - a):
-        for cy in (PSLOT_IN, BOARD_H - PSLOT_IN):
-            s.append((cx, cy, False))
-    for cx in (PSLOT_IN, BOARD_W - PSLOT_IN):
-        for cy in (a, BOARD_H - a):
-            s.append((cx, cy, True))
-    return s
-
-SLOTS = _slots()
+assert abs(BOARD_H - PAD_BOT - HOLE_INSET - BUS_Y1 - _dy) < 1e-6, "BOARD_W assumes D's bus pad sits _dy above the corner screw"
 
 def summary():
     return {"board": (BOARD_W, BOARD_H), "channels_x": CH_X,

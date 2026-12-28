@@ -31,7 +31,7 @@ class Board:
         self.b.SetCopperLayerCount(L.CU_LAYERS)
         ds = self.b.GetDesignSettings()
         ds.SetBoardThickness(mm(L.BOARD_T))
-        ds.m_CopperEdgeClearance = mm(L.SLOT_CLR)   # divider slots; outer edge kept at EDGE_CLR by the pour outlines
+        ds.m_CopperEdgeClearance = mm(1.5)   # the corner washer pads (no net); HV pours keep EDGE_CLR by their outlines
         ds.m_HoleClearance = mm(0.3)
         ds.m_HoleToHoleMin = mm(0.5)
         ds.m_MinClearance = mm(0.3)
@@ -127,31 +127,63 @@ class Board:
             self.b.Add(s)
 
     def edge(self):
-        s = pcbnew.PCB_SHAPE(self.b)
-        s.SetShape(pcbnew.SHAPE_T_RECT)
-        s.SetStart(V(0, 0))
-        s.SetEnd(V(L.BOARD_W, L.BOARD_H))
-        s.SetLayer(pcbnew.Edge_Cuts)
-        s.SetWidth(mm(0.1))
-        self.b.Add(s)
-        for cx, cy, vert in L.SLOTS:
-            self.slot(cx, cy, vert)
+        """board outline: straight sides and BOARD_R corner arcs centred on the corner screws"""
+        W, H, r = L.BOARD_W, L.BOARD_H, L.BOARD_R
+        def add(shape, a, b, c=None):
+            s = pcbnew.PCB_SHAPE(self.b)
+            s.SetShape(shape)
+            if c is None:
+                s.SetStart(V(*a))
+                s.SetEnd(V(*b))
+            else:
+                s.SetCenter(V(*c))
+                s.SetStart(V(*a))
+                s.SetArcAngleAndEnd(pcbnew.EDA_ANGLE(90.0, pcbnew.DEGREES_T), True)
+            s.SetLayer(pcbnew.Edge_Cuts)
+            s.SetWidth(mm(0.1))
+            self.b.Add(s)
+        for a, b in (((r, 0), (W - r, 0)), ((W, r), (W, H - r)), ((W - r, H), (r, H)), ((0, H - r), (0, r))):
+            add(pcbnew.SHAPE_T_SEGMENT, a, b)
+        for start, c in (((W - r, 0), (W - r, r)), ((W, H - r), (W - r, H - r)),
+                         ((r, H), (r, H - r)), ((0, r), (r, r))):
+            add(pcbnew.SHAPE_T_ARC, start, None, c)
 
-    def slot(self, cx, cy, vert):
-        """Routed oblong slot SLOT_W x SLOT_L on Edge.Cuts (two lines + two arcs)."""
-        r, h = L.SLOT_W / 2, L.SLOT_L / 2 - L.SLOT_W / 2
-        def P(u, v):          # u along the slot, v across it
-            return V(cx + v, cy + u) if vert else V(cx + u, cy + v)
-        for a, b in (((-h, -r), (h, -r)), ((-h, r), (h, r))):
-            s = pcbnew.PCB_SHAPE(self.b)
-            s.SetShape(pcbnew.SHAPE_T_SEGMENT)
-            s.SetStart(P(*a)); s.SetEnd(P(*b))
-            s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
-        for k in (1, -1):
-            s = pcbnew.PCB_SHAPE(self.b)
-            s.SetShape(pcbnew.SHAPE_T_ARC)
-            s.SetArcGeometry(P(k * h, -r), P(k * (h + r), 0), P(k * h, r))
-            s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); self.b.Add(s)
+
+def add_logo(bd, cx, cy, size, layer=pcbnew.F_SilkS):
+    """Sad-fumo line art (tools/fumo_art.py, shared with LVDC-BUS) as filled silkscreen
+    polygons, size mm square, centred on (cx, cy)."""
+    import cv2
+    import fumo_art
+    img = fumo_art.draw(8.0)
+    _, img = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)
+    k = size / img.shape[0]
+    cs, hier = cv2.findContours(img, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    hier = hier[0]
+
+    def poly(c):
+        c = cv2.approxPolyDP(c, 1.5, True)[:, 0, :]
+        p = pcbnew.SHAPE_POLY_SET()
+        p.NewOutline()
+        for px, py in c:
+            p.Append(mm(float(cx + px * k - size / 2)), mm(float(cy + py * k - size / 2)))
+        return p
+
+    for i, c in enumerate(cs):
+        if hier[i][3] != -1 or cv2.contourArea(c) < 20:
+            continue
+        ps = poly(c)
+        j = hier[i][2]
+        while j != -1:
+            if cv2.contourArea(cs[j]) > 20:
+                ps.BooleanSubtract(poly(cs[j]), pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+            j = hier[j][0]
+        ps.Fracture(pcbnew.SHAPE_POLY_SET.PM_STRICTLY_SIMPLE)
+        sh = pcbnew.PCB_SHAPE(bd.b, pcbnew.SHAPE_T_POLY)
+        sh.SetPolyShape(ps)
+        sh.SetFilled(True)
+        sh.SetWidth(0)
+        sh.SetLayer(layer)
+        bd.b.Add(sh)
 
 
 def build():
@@ -160,7 +192,7 @@ def build():
     comps = {c["ref"]: c for c in N.components()}
     W, H, e = L.BOARD_W, L.BOARD_H, L.EDGE_CLR
 
-    bd.place(comps["J1"], L.IN_X, L.IN_POS_Y, L.IN_ROT)
+    bd.place(comps["J1"], L.IN_POS_X, L.IN_POS_Y, L.IN_ROT)
     bd.place(comps["J2"], L.IN_X, L.IN_NEG_Y, L.IN_ROT)
     for i, x in enumerate(L.CH_X):
         fx = L.FUSE_X[i]
@@ -171,7 +203,7 @@ def build():
         bd.place(comps[f"J{2*i+4}"], x - L.OUT_PITCH / 2, L.OUT_Y, L.OUT_ROT)   # - (M4), left
     for i, (x, y) in enumerate(L.HOLES):
         bd.place(comps[f"H{i+1}"], x, y)
-        bd.keepout_circle(x, y, L.HOLE_KEEP_R)
+        bd.keepout_circle(x, y, L.HOLE_KEEP[i])
 
     # Every net is poured identically on both layers and the nets never overlap in
     # plan (see layout.py), so no + / - pair is separated only by the laminate.
@@ -179,39 +211,98 @@ def build():
         bd.zone(pts, net, F, prio, name + "_top")
         bd.zone(pts, net, B, prio, name + "_bot")
 
-    jy = L.BUS_JY                                  # bus reaches up around J1's upper pads
-    both([(e, jy), (L.IN_X + 7.5, jy), (L.IN_X + 7.5, L.BUS_Y0), (L.BUS_X1, L.BUS_Y0), (L.BUS_X1, H - e), (e, H - e)],
+    both([(e, L.BUS_TOP), (L.BUS_X1, L.BUS_TOP), (L.BUS_X1, H - e), (e, H - e)],
          "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
-        lo, up = L.OUT_LOW, L.OUT_UP
-        both([(x + up[0], L.OUT_Y0), (x + up[1], L.OUT_Y0), (x + up[1], L.OUT_SPLIT),
-              (x + lo[1], L.OUT_SPLIT), (x + lo[1], L.OUT_Y1), (x + lo[0], L.OUT_Y1),
-              (x + lo[0], L.OUT_SPLIT), (x + up[0], L.OUT_SPLIT)], f"OUT_{ch}", 2, f"OUT_{ch}")
-    pts = [(e, L.NEG_STRIP_Y1), (e, e), (L.NEG_X1, e)]
-    for x in reversed(L.CH_X):
+        o0, o1 = x + L.OUT_X[0], x + L.OUT_X[1]
+        both([(o0, L.OUT_Y0), (o1, L.OUT_Y0), (o1, L.OUT_Y1), (o0, L.OUT_Y1)], f"OUT_{ch}", 2, f"OUT_{ch}")
+    # HV-: the middle band with a tooth up to every - terminal
+    pts = [(L.NEG_X0, L.NEG_BAND_Y1)]
+    for x in L.CH_X:
         t0, t1 = x + L.NEG_TOOTH[0], x + L.NEG_TOOTH[1]
-        pts += ([] if x == L.CH_X[-1] else [(t1, L.NEG_BAND_Y1)]) + [(t1, L.NEG_TOOTH_Y1), (t0, L.NEG_TOOTH_Y1), (t0, L.NEG_BAND_Y1)]
-    pts = pts[:-2] + [(L.NEG_STRIP_X1, L.NEG_TOOTH_Y1), (L.NEG_STRIP_X1, L.NEG_STRIP_Y1)]
+        pts += [(t0, L.NEG_TOOTH_Y0), (t1, L.NEG_TOOTH_Y0), (t1, L.NEG_BAND_Y0)]
+    pts[-1] = (pts[-1][0], L.NEG_BAND_Y1)          # band ends at channel D's tooth
     both(pts, "HV_N", 0, "HV_N")
 
     # Silk
     for i, (ch, x) in enumerate(zip(L.CH_NAMES, L.CH_X)):
         name, duty, fuse = N.CHANNELS[ch]
-        bd.silk(x + 0.3, L.OUT_Y - 8.6, ch, 3.0)          # between its - and + terminals
-        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 8.6, "+ M5", 1.5)
-        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 8.6, "- M4", 1.5)
-        mid = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
-        bd.silk(L.FUSE_X[i] - 9.0, mid, f"F{i+1}  {ch}: {name}", 1.4, rot=90)
-        bd.silk(L.FUSE_X[i] - 11.2, mid, fuse, 1.1, bold=False, rot=90)
-    bd.silk(L.IN_X + 6.3, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)
-    bd.silk(L.IN_X + 6.3, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
-    # Label block in the top-right corner, over the HV- band, left of the corner screw.
-    lx = W - L.HOLE_INSET - L.HOLE_KEEP_R - 23.0
-    bd.silk(lx, 7.4, "DANGER  HIGH VOLTAGE  500 V DC", 1.7)
-    bd.silk(lx, 10.4, "HVDC-BUS v0.1   M5 2.5 N*m / M4 2.8 N*m", 1.1, bold=False)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 19.0, "HVDC-BUS v0.1", 2.0, pcbnew.B_SilkS)
-    bd.silk(W / 2, L.CENTER_HOLE[1] + 22.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
+        bd.silk(x + L.OUT_PITCH / 2, L.OUT_Y - 11.65, "+", 2.0)
+        bd.silk(x - L.OUT_PITCH / 2, L.OUT_Y - 11.65, "-", 2.0)
+        # fuse label above its channel's output terminals
+        fx = x + {0: 6.5, 3: -2.5}.get(i, 0.3)   # A and D: clear of the top perimeter holes
+        bd.silk(fx, 3.4 + L.PAD_TOP, f"F{i+1}  {ch}: {name}", 1.3)
+        bd.silk(fx, 5.5 + L.PAD_TOP, fuse, 1.0, bold=False)
+    bd.silk(L.IN_POS_X - 9.0, L.IN_POS_Y - 3.0, "HV+ IN", 1.5, rot=90)   # edge side, clear of the perimeter hole
+    bd.silk(L.IN_X - 9.0, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
+    # Main block in the middle of the board, between fuses B and C above the centre
+    # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.
+    mx = L.CENTER_HOLE[0]
+    y0 = L.FUSE_TOP_Y + 4.5
+    k = 0.78                 # scaled to fit between the 3 mm divider walls' feet (Shawn 2026-12-27)
+    bd.silk(mx, y0, L.BOARD_NAME, 1.8 * k)
+    bd.silk(mx, y0 + 2.8, L.BOARD_REV, 1.3 * k)
+    add_logo(bd, mx, y0 + 8.0, 8.0 * k)
+    bd.silk(mx, y0 + 14.2, "DANGER", 1.4 * k)
+    bd.silk(mx, y0 + 16.2, "HIGH VOLTAGE", 1.15 * k)
+    bd.silk(mx, y0 + 18.2, "500 V DC", 1.4 * k)
+    bd.silk(mx, y0 + 20.0, "M5 2.5 N*m", 0.8, bold=False)
+    bd.silk(mx, y0 + 21.4, "M4 2.8 N*m", 0.8, bold=False)
+    bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 4.0, f"{L.BOARD_NAME}  {L.BOARD_REV}", 2.0, pcbnew.B_SilkS)
+    bd.silk(L.CENTER_HOLE[0], L.IN_NEG_Y - 0.5, "HV+ / HV- never overlap", 1.2, pcbnew.B_SilkS, bold=False)
     return bd
+
+
+def _shp(ps):
+    """KiCad SHAPE_POLY_SET -> shapely (mm, board coordinates)"""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    out = []
+    for i in range(ps.OutlineCount()):
+        ring = lambda c: [(c.CPoint(k).x / 1e6, c.CPoint(k).y / 1e6) for k in range(c.PointCount())]
+        out.append(Polygon(ring(ps.Outline(i)), [ring(ps.Hole(i, j)) for j in range(ps.HoleCount(i))]))
+    return unary_union(out)
+
+
+def add_thermal_vias(b):
+    """Stitching / heat-transfer vias between the top and bottom copper of every pour,
+    per Shawn 2026-12-26: 0.3 mm drill on a 3 mm grid (0.6 pad, tented). A via goes
+    where both layers' fill of its net cover it with VIA_EDGE to spare and it keeps
+    VIA_PAD_CLR from every pad. Returns the count per net."""
+    from shapely.geometry import Point, box
+    from shapely.ops import unary_union
+    pads = unary_union([box(*(v / 1e6 for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
+                        for fp in b.GetFootprints() for p in fp.Pads() for bb in [p.GetBoundingBox()]])
+    pads = pads.buffer(L.VIA_PAD_CLR)
+    count = {}
+    nets = {}
+    for z in b.Zones():
+        if z.GetIsRuleArea():
+            continue
+        n = z.GetNetname()
+        e = nets.setdefault(n, [z.GetNetCode(), {F: [], B: []}])
+        for lay in (F, B):
+            if z.IsOnLayer(lay):
+                e[1][lay].append(_shp(z.GetFilledPolysList(lay)))
+    r = L.VIA_PAD / 2 + L.VIA_EDGE
+    for n, (code, lay) in nets.items():
+        both_ = unary_union(lay[F]).intersection(unary_union(lay[B]))
+        ok = both_.buffer(-r).difference(pads)
+        x0, y0, x1, y1 = ok.bounds if not ok.is_empty else (0, 0, -1, -1)
+        g = L.VIA_PITCH
+        i0, j0 = int(x0 // g), int(y0 // g)
+        for i in range(i0, int(x1 // g) + 2):
+            for j in range(j0, int(y1 // g) + 2):
+                x, y = i * g + g / 2, j * g + g / 2
+                if ok.contains(Point(x, y)):
+                    v = pcbnew.PCB_VIA(b)
+                    v.SetPosition(V(x, y))
+                    v.SetDrill(mm(L.VIA_DRILL))
+                    v.SetWidth(mm(L.VIA_PAD))
+                    v.SetNetCode(code)
+                    b.Add(v)
+                    count[n] = count.get(n, 0) + 1
+    return count
 
 
 def main():
@@ -219,6 +310,9 @@ def main():
     pcbnew.SaveBoard(OUT, bd.b)
     b = pcbnew.LoadBoard(OUT)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    nv = add_thermal_vias(b)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    print("thermal vias:", sum(nv.values()), nv)
     b.GetDesignSettings().SetAuxOrigin(V(0, L.BOARD_H))
     pcbnew.SaveBoard(OUT, b)
     with open(os.path.join(KDIR, "fp-lib-table"), "w") as fh:
