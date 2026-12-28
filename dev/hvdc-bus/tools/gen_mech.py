@@ -85,11 +85,13 @@ FLANGE_T = 2.0             # divider flange out to the base outline
 EAR_NOTCH_R = 8.0          # flange notch round an M5 ear: 10 mm washer, ~13 mm socket, clearance
 
 # ---------------------------------------------------------------- base (below the board)
-STANDOFF = 4.0
+# base height = the SPIROL M5 limiter length (Shawn 2026-12-28): rib tips to deck = LIM_L.
+# The floor sits 0.5 mm under the terminal legs (4.0 pins, 2.4 below the board).
+STANDOFF = 2.9
 Z_PCB_BOT = -L.BOARD_T
 Z_FLOOR = Z_PCB_BOT - STANDOFF          # floor top (-5.6)
 FLOOR_T = 2.0
-RIB_D = 5.0                # under-floor rib depth
+RIB_D = 8.0 - 1.6 - STANDOFF - 2.0   # under-floor rib depth: LIM_L - BOARD_T - STANDOFF - FLOOR_T (1.5)
 RIB_W = 1.5                # under-floor rib width (nominal)
 RIB_R = 1.2                # fillet at rib/rib and rib/wall junctions (plan) and rib roots
 EAR_FILLET = 25.0          # fillet where an ear lobe meets the base outline (Shawn 2026-12-27)
@@ -512,6 +514,8 @@ def build_base():
     ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=2) for l in rib_lines()]
     ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
     ribs += [Point(ex, ey).buffer(EAR_BOSS / 2, 64) for ex, ey in ears]
+    # screw bosses carried on down to the rib tips, for thread engagement in the thinner base
+    ribs += [Point(h).buffer(PT30P[1] / 2, 48) for h in L.HOLES] + [Point(h).buffer(PT30[1] / 2, 48) for h in LUGS]
     grid = unary_union(ribs).intersection(outline.buffer(-0.3))
     # R1.2 in plan wherever a rib meets a rib, the rim or an ear column (Shawn 2026-12-27)
     grid = grid.buffer(RIB_R, 32).buffer(-RIB_R, 32).intersection(outline.buffer(-0.3))
@@ -527,7 +531,7 @@ def build_base():
     # (EJOT allows up to 1 deg on a cored pilot), opening upward
     for (hx, hy), d, top in ([((x, y), PT30P[0], Z_PCB_BOT) for x, y in L.HOLES]
                              + [((x, y), PT30[0], 0.0) for x, y in LUGS]):
-        bot = z_under + 0.6                          # blind, 0.6 floor left
+        bot = z_tip + 0.6                            # blind, 0.6 left at the boss foot
         ph = top - bot + 1
         d0 = d - ph * math.tan(math.radians(PILOT_DRAFT))
         body = body.cut(cq.Workplane("XY").circle(d0 / 2).extrude(ph, taper=-PILOT_DRAFT).translate((hx, by(hy), bot)))
