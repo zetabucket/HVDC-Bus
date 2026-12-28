@@ -233,7 +233,7 @@ def build():
         fx = x + {0: 6.5, 3: -2.5}.get(i, 0.3)   # A and D: clear of the top perimeter holes
         bd.silk(fx, 3.4 + L.PAD_TOP, f"F{i+1}  {ch}: {name}", 1.3)
         bd.silk(fx, 5.5 + L.PAD_TOP, fuse, 1.0, bold=False)
-    bd.silk(L.IN_POS_X - 9.0, L.IN_POS_Y - 3.0, "HV+ IN", 1.5, rot=90)   # edge side, clear of the perimeter hole
+    bd.silk(L.IN_POS_X - 9.0, L.IN_POS_Y, "HV+ IN", 1.5, rot=90)   # centred on J1 like HV- IN (walls both sides)
     bd.silk(L.IN_X - 9.0, L.IN_NEG_Y, "HV- IN", 1.5, rot=90)
     # Main block in the middle of the board, between fuses B and C above the centre
     # screw: name, revision, sad fumo (fumo_art.py, shared with LVDC-BUS), warning.

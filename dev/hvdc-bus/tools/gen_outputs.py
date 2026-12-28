@@ -83,10 +83,12 @@ def jlc():
 def renders():
     os.makedirs(DOCS, exist_ok=True)
     js = os.path.join(HERE, "svg2png.js")
-    for name, layers in (("top", "F.Cu,F.SilkS,F.Fab,Edge.Cuts"), ("bottom", "B.Cu,B.SilkS,Edge.Cuts")):
+    # 2D layout views: copper + silkscreen + holes (actual drill size) + board edge;
+    # the bottom is mirrored, as seen from below
+    for name, layers, extra in (("top", "F.Cu,F.SilkS,Edge.Cuts", []), ("bottom", "B.Cu,B.SilkS,Edge.Cuts", ["--mirror"])):
         svg = os.path.join(DOCS, f"hvdc_bus_{name}.svg")
-        run("kicad-cli", "pcb", "export", "svg", "--page-size-mode", "2", "--exclude-drawing-sheet",
-            "-l", layers, "-o", svg, PCB)
+        run("kicad-cli", "pcb", "export", "svg", "--page-size-mode", "2", "--exclude-drawing-sheet", "--drill-shape-opt", "2",
+            *extra, "-l", layers, "-o", svg, PCB)
         if run("node", js, svg, os.path.join(DOCS, f"hvdc_bus_{name}.png"), soft=True):
             os.remove(svg)
     print("renders ->", DOCS)

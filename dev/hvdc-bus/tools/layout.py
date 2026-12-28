@@ -166,18 +166,13 @@ _x_br = _px + (KEEP_R_1KV ** 2 - _dy ** 2) ** 0.5                     # clear of
 _x_tr = _m5_r + max(0.0, KEEP_R_1KV ** 2 - (OUT_Y0 - HOLE_INSET) ** 2) ** 0.5   # clear of D+ pads
 RIGHT_X = math.ceil(max(_x_br, _x_tr) * 10) / 10
 BOARD_W = RIGHT_X + HOLE_INSET
-# Bottom-edge screw between F2 and F3 (Shawn 2026-12-27), under the centre screw, midway
-# between fuse B's and C's bus pads (they clear its 500 V keep-out by > 3 mm).
-BOTTOM_HOLE = (CENTER_HOLE[0], BOARD_H - HOLE_INSET)
+# (a bottom-edge screw between F2 and F3 was tried and removed, Shawn 2026-12-28)
 HOLES = [(HOLE_INSET, HOLE_INSET), (RIGHT_X, HOLE_INSET),
          (HOLE_INSET, BOARD_H - HOLE_INSET), (RIGHT_X, BOARD_H - HOLE_INSET),
-         CENTER_HOLE, BOTTOM_HOLE]
-PERIM_HOLES = HOLES[:4] + [BOTTOM_HOLE]
+         CENTER_HOLE]
+PERIM_HOLES = HOLES[:4]
 BOARD_R = HOLE_INSET      # board corners rounded concentric with the corner screws (Shawn 2026-12-27)
-HOLE_KEEP = [HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, HOLE_KEEP_R]
-_bl = FUSE_X[1] + M4_LEG_DX / 2 + M4_PAD[0] / 2
-_cl = FUSE_X[2] - M4_LEG_DX / 2 - M4_PAD[0] / 2
-assert min(BOTTOM_HOLE[0] - _bl, _cl - BOTTOM_HOLE[0]) >= HOLE_KEEP_R, "bottom screw too close to a bus pad"
+HOLE_KEEP = [HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R, KEEP_R_1KV, HOLE_KEEP_R]
 
 IN_POS_X = 12.0 + BOARD_PAD          # J1 (HV+) and J2 (HV-) in one column (per Shawn 2026-12-26),
 IN_X = IN_POS_X                      # right of the left perimeter holes; turned 90 deg, pads +-4.5 in x

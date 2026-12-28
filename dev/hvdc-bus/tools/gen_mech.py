@@ -96,10 +96,13 @@ PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
 LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
-# top edge (output side): one screw per output channel, centred under its - / + cable pair,
-# so each screw can also carry a screw-mount cable-tie base for strain relief (Shawn 2026-12-27)
-LUGS = [(x, -SCREW_OFF) for x in L.CH_X] + [(40.0, L.BOARD_H + SCREW_OFF),
-        (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF), (-SCREW_OFF, 30.0), (-SCREW_OFF, L.IN_NEG_Y), (-SCREW_OFF, L.IN_POS_Y),   # left: tie-downs at J2 / J1
+# divider-to-base screws: two per edge, eight in all (Shawn 2026-12-28). Top: on the walls
+# between channels A/B and C/D, each carrying a cable-tie base for two channels' cables;
+# left: at J2 and J1 (tie-downs for the input cables); bottom and right: 40 / 30 mm in
+# from the corners.
+LUGS = [(L.CH_X[0] + 16.7, -SCREW_OFF), (L.CH_X[2] + 16.7, -SCREW_OFF),
+        (40.0, L.BOARD_H + SCREW_OFF), (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF),
+        (-SCREW_OFF, L.IN_NEG_Y), (-SCREW_OFF, L.IN_POS_Y),
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
 # enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
 # CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
@@ -189,16 +192,20 @@ def divider_plan():
     pieces = [p.intersection(outline.buffer(T / 2, join_style=2)) for p in pieces]
     # input terminal walls carried on, full height, over the margin to the skirt at the
     # board edge (Shawn 2026-12-27)
-    # (J_WALL_Y stays inside: the HV+ IN label is in its way); likewise the walls between
+    # (the HV+ IN label is centred on J1 to make room for J_WALL_Y); likewise the walls between
     # the output terminals up to the top edge. Any that would cover a label or a corner
     # screw ring stays inside the frame.
-    ext = [LineString([(-PCB_GAP - T / 2, y), (X0 + 0.5, y)]) for y in (IN_J1_WALL_Y,) + IN_J2_WALLS_Y]
+    ext = [LineString([(-PCB_GAP - T / 2, y), (X0 + 0.5, y)]) for y in (J_WALL_Y,) + IN_J2_WALLS_Y]
     ext += [LineString([(x, -PCB_GAP - T / 2), (x, Y0 + 0.5)]) for c in L.CH_X for x in (c - 0.7, c + 16.7)]
     blk = unary_union([w for w in silk_windows()] + [Point(h).buffer(CORNER_R + T) for h in L.PERIM_HOLES])
     for ln in ext:
         p = ln.buffer(FIN_T / 2, cap_style=2)
         if not p.buffer(FIN_H / 2 * TAN).intersects(blk):
             pieces.append(p)
+    # HV+ like HV- (Shawn 2026-12-28): the wall under J1 runs out to the bottom-left
+    # corner screw ring (it can't pass it to the edge)
+    pieces.append(LineString([(L.HOLES[2][0], IN_J1_WALL_Y), (X0 + 0.5, IN_J1_WALL_Y)]).buffer(FIN_T / 2, cap_style=2)
+                  .difference(Point(L.HOLES[2]).buffer(CORNER_R - T / 2, 64)))
     # cross rib under the fuse bodies, mid fuse, from the fin left of fuse A to the one right of D
     # (more of them, Shawn 2026-12-26): RIB_H under the fuse bodies at every RIB_YS, across
     # the whole fuse field; full height in the - channels between fuses and the right-hand
@@ -450,8 +457,8 @@ def rib_lines():
     lines = []
     for (ex, ey), h in zip(ears_xy(), L.HOLES[:4]):  # ear -> corner screw -> centre
         lines.append([(ex, ey), h, c])
-    for m in mids:                                   # centre -> edge midpoint (bottom: via the
-        lines.append([c, L.BOTTOM_HOLE, m] if m[1] == y1 else [c, m])   # bottom-edge screw)
+    for m in mids:                                   # centre -> edge midpoint
+        lines.append([c, m])
     lines.append(mids + [mids[0]])                   # diamond through the midpoints
     for lx, ly in LUGS:                              # divider screw bosses -> rim
         if ly < 0 or ly > L.BOARD_H:
