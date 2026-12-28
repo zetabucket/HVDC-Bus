@@ -89,6 +89,7 @@ CH_NAMES = ["A", "B", "C", "D"]
 CH_PITCH = 32.0         # M5+ / M4- pads of neighbouring channels keep 2.5 mm
 BOARD_PAD = 5.0          # extra margin on every edge (Shawn 2026-12-27: board +10 mm each way, so the
                          # corner screws sit further from the terminals and the wires exit cleanly)
+PAD_TOP = 0.0            # top (output) edge keeps no extra margin: dead space (Shawn 2026-12-27)
 CH_X0 = 20.0 + BOARD_PAD # channel A centre: A- pads clear the top-left perimeter hole
 CH_X = [CH_X0 + i * CH_PITCH for i in range(4)]
 # Fuses sit directly under their channel's + (M5) terminal, per Shawn 2026-12-26
@@ -118,7 +119,7 @@ OUT_ROT = 90                         # output terminals turned 90 deg: legs run 
                                      # divider fits between neighbouring terminals
 OUT_HX = {"M5": M5_LEG_DY / 2 + M5_PAD[1] / 2, "M4": M4_LEG_DY / 2 + M4_PAD[1] / 2}   # 4.5 / 5.1
 OUT_HY = {"M5": M5_LEG_DX / 2 + M5_PAD[0] / 2, "M4": M4_LEG_DX / 2 + M4_PAD[0] / 2}   # 6.95 / 6.25
-OUT_Y0 = 13.5 + BOARD_PAD            # top of the + M5 pads: A- pads clear the corner screw keep-out,
+OUT_Y0 = 13.5 + PAD_TOP              # top of the + M5 pads: A- pads clear the corner screw keep-out,
                                      # and the labels, warning, name and logo fit above
 OUT_Y = OUT_Y0 + OUT_HY["M5"]        # output terminal row
 # Each channel's HV- tooth and its OUT bar carry the same current (out and back), so
@@ -140,7 +141,7 @@ OUT_Y1 = FUSE_TOP_Y + _m4_hy + 0.15  # OUT bottom edge (covers the fuse terminal
 BUS_Y0 = FUSE_BOT_Y - _m4_hy         # bus-side fuse pad row
 BUS_Y1 = FUSE_BOT_Y + _m4_hy
 _PHOLE_CLR = 3.5 + 1.5 + 1.5         # perimeter hole centre inset + hole radius + copper clearance
-BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2 + BOARD_PAD   # bottom: bus pads keep 1.5 from the bottom perimeter holes
+BOARD_H = math.ceil((BUS_Y1 + _PHOLE_CLR) * 2) / 2 + BOARD_PAD   # (bottom pad only) bottom: bus pads keep 1.5 from the bottom perimeter holes
 _e = 2.5                             # EDGE_CLR (defined above)
 NEG_BAND_Y0 = OUT_Y1 + HV_CLR        # HV- band top, 2.5 below the OUT bars
 _span = (BOARD_H - _e) - NEG_BAND_Y0 - HV_CLR

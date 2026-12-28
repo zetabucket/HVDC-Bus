@@ -13,7 +13,7 @@ and HV- input, four individually fused outputs, nothing active.
 ## Floorplan
 | Item | Choice |
 |---|---|
-| Board | 152.5 x 109 mm (5 mm extra margin all round, Shawn 2026-12-27), 2 layers, 2 oz, 1.6 mm FR4 |
+| Board | 152.5 x 104 mm (5 mm extra margin left, right and bottom; none on the output edge, Shawn 2026-12-27), 2 layers, 2 oz, 1.6 mm FR4 |
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 91165401D5 M5 PCB terminals (LCSC C54451086), 60 A, 2.5 N*m, 6.5 mm above the board |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 91165401D5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2, 6.2 mm above the board, so the M4 and M5 tops are level within 0.3 mm) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
@@ -84,7 +84,7 @@ both parts against the parts' envelopes and the board (must be 0).
   PCB bosses 6.4 mm OD (2 mm wall). Every face is drafted: 3 deg on walls and ribs, 1 deg on the screw pilots.
   R1.2 in plan wherever a rib meets a rib, the rim or an ear column. Drawing note for the toolmaker: R1.2 at every
   rib root (rib to floor); the generator's CAD kernel can't fillet these on the faceted geometry, so they are not in
-  the STEP. About 187 x 144 x 11 mm, 75 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
+  the STEP. About 187 x 139 x 11 mm, 72 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
 - **Divider cover and flange:** the board margin between the divider's rail and its skirt is filled with a 1.5 mm
   web on the board face, with windows only over the silkscreen (fuse labels, + / -, HV IN; 0.6 mm round each item,
   read from the board) and the corner screws. A 2 mm flange at the lug level runs out to the base's outline, notched

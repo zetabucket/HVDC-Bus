@@ -60,10 +60,10 @@ CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2 + FIN_H / 2 * TAN   # arc round a corner
 # cross ribs in the - channels between fuses: evenly spaced from the pocket under the -
 # terminal to the bottom rail (Shawn 2026-12-27, equal rib spacing). Only those under the
 # fuse bodies (clear of the fuse terminal blocks) also run, low, across the fuse channels.
-_n = round((Y1 - (27.6 + L.BOARD_PAD)) / RIB_PITCH)
-RIB_YS = [(27.6 + L.BOARD_PAD) + (Y1 - (27.6 + L.BOARD_PAD)) * k / _n for k in range(1, _n)]
+_n = round((Y1 - (27.6 + L.PAD_TOP)) / RIB_PITCH)
+RIB_YS = [(27.6 + L.PAD_TOP) + (Y1 - (27.6 + L.PAD_TOP)) * k / _n for k in range(1, _n)]
 RIB_LOW_YS = [y for y in RIB_YS if abs(y - (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2) < 18.0]
-POCKET_Y = 27.6 + L.BOARD_PAD   # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5 (+ pad)
+POCKET_Y = 27.6 + L.PAD_TOP   # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5 (+ pad)
 FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
 J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
 IN_J2_WALLS_Y = (L.IN_NEG_Y - L.OUT_HY["M5"] - 1.0 - T / 2, L.IN_NEG_Y + L.OUT_HY["M5"] + 1.0 + T / 2)   # just above / below J2
