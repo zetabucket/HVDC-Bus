@@ -55,16 +55,18 @@ X1, Y1 = L.BOARD_W - 3.5 - L.BOARD_PAD, L.BOARD_H - 3.5 - L.BOARD_PAD   # above 
 WEB_T = 1.5                # web lying on the board face
 WEB_CLR = 0.5              # web cut-out clearance round pads and bodies
 RIB_H = 6.0                # cross ribs under the fuse bodies (Littelfuse body / caps bottom ~6.6)
+RIB_PITCH = 13.0           # target cross-rib pitch (was 8.5; less density per Shawn 2026-12-27)
 CORNER_R = L.WASHER_D / 2 + 0.5 + T / 2 + FIN_H / 2 * TAN   # arc round a corner screw head
 # cross ribs in the - channels between fuses: evenly spaced from the pocket under the -
 # terminal to the bottom rail (Shawn 2026-12-27, equal rib spacing). Only those under the
 # fuse bodies (clear of the fuse terminal blocks) also run, low, across the fuse channels.
-_n = round((Y1 - (27.6 + L.BOARD_PAD)) / 8.0)
+_n = round((Y1 - (27.6 + L.BOARD_PAD)) / RIB_PITCH)
 RIB_YS = [(27.6 + L.BOARD_PAD) + (Y1 - (27.6 + L.BOARD_PAD)) * k / _n for k in range(1, _n)]
 RIB_LOW_YS = [y for y in RIB_YS if abs(y - (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2) < 18.0]
 POCKET_Y = 27.6 + L.BOARD_PAD   # cross fin under the - terminals: pads end 26.7, fuse tabs start 28.5 (+ pad)
 FUSE_MID = (L.FUSE_TOP_Y + L.FUSE_BOT_Y) / 2
 J_WALL_Y = (L.NEG_BAND_Y1 + L.BUS_TOP) / 2   # between J2 (HV-) and J1 (HV+)
+IN_J2_WALLS_Y = (L.IN_NEG_Y - L.OUT_HY["M5"] - 1.0 - T / 2, L.IN_NEG_Y + L.OUT_HY["M5"] + 1.0 + T / 2)   # just above / below J2
 IN_J1_WALL_Y = L.IN_POS_Y + L.OUT_HY["M5"] + 1.0 + T / 2   # under J1's pads
 CTR_R = (L.WASHER_D / 2 + 0.5, L.WASHER_D / 2 + 0.5 + T)   # centre screw tube (5.0 / 7.0)
 PCB_GAP = 0.5              # board edge to the skirt's inner face
@@ -153,6 +155,8 @@ def divider_plan():
     # F1-), and a wall under J1, so each input terminal has its own cell
     fins.append([(X0, POCKET_Y), (xa - 0.7, POCKET_Y)])
     fins.append([(X0, IN_J1_WALL_Y), (xa - 0.7, IN_J1_WALL_Y)])
+    for y in IN_J2_WALLS_Y:          # walls hugging J2 above and below (Shawn 2026-12-27)
+        fins.append([(X0, y), (xa - 0.7, y)])
     fins.append([(X0, Y0), (X0, POCKET_Y)])
     # right end: fin right of D+, stepped out past fuse D's tab
     fins.append([(xd + 16.7, Y0), (xd + 16.7, Y1)])
@@ -180,9 +184,11 @@ def divider_plan():
     rib = rib.difference(box(cx - 6.0, L.FUSE_TOP_Y + 3.0, cx + 6.0, FUSE_MID - T / 2 - 0.1))
     rib = rib.difference(Point(cx, cy).buffer(CTR_R[0] + 0.5, 64))      # keep the centre screw bore clear
     for xl, xr in zip(L.CH_X, L.CH_X[1:]):
-        if abs((xl + xr) / 2 + L.FUSE_DX - cx) < 1:
-            continue
-        pieces += [LineString([(xl + 16.7, y), (xr - 0.7, y)]).buffer(T / 2, cap_style=3) for y in RIB_YS]
+        ys = RIB_YS
+        if abs((xl + xr) / 2 + L.FUSE_DX - cx) < 1:     # centre channel: ribs only clear of the
+            ys = [y for y in RIB_YS                      # silk window and the centre screw tube
+                  if y > cy + CTR_R[1] + 2.0 or y < L.FUSE_TOP_Y + 3.0 - 2.0]
+        pieces += [LineString([(xl + 16.7, y), (xr - 0.7, y)]).buffer(T / 2, cap_style=3) for y in ys]
     pieces += [LineString([(L.CH_X[-1] + 16.7, y), (X1, y)]).buffer(T / 2, cap_style=3) for y in RIB_YS]
     # base web: the whole frame area less the parts' footprints, the centre screw and the
     # centre silk block (warning stays visible)
@@ -264,7 +270,12 @@ def build_divider():
     skirt_in = box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + 0.2, join_style=2)
     for h in L.HOLES[:4]:
         ring = Point(h).buffer(CORNER_R + T / 2, 64).difference(Point(h).buffer(CORNER_R - T / 2, 64))
-        body = body.union(poly_solid(ring.intersection(skirt_in), 0, RAIL_H))
+        # blend the ring into the skirt with R2 fillets, filling the pocket between them
+        skirt = box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + T, join_style=2).difference(skirt_in)
+        local = Point(h).buffer(CORNER_R + 6.0, 64)
+        blend = unary_union([ring, skirt]).buffer(2.0, 32).buffer(-2.0, 32).intersection(local)
+        blend = blend.difference(Point(h).buffer(CORNER_R - T / 2, 64))
+        body = body.union(poly_solid(blend.intersection(skirt_in.buffer(0.5, join_style=2)), 0, RAIL_H))
     # margin cover (Shawn 2026-12-27): the board margin between the rail and the skirt is
     # filled with a web on the board face too, so only the silkscreen and the screws show
     band = box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + 0.2, join_style=2).difference(

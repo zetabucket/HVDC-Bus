@@ -89,9 +89,9 @@ both parts against the parts' envelopes and the board (must be 0).
   web on the board face, with windows only over the silkscreen (fuse labels, + / -, HV IN; 0.6 mm round each item,
   read from the board) and the corner screws. A 2 mm flange at the lug level runs out to the base's outline, notched
   R8 round each M5 ear for the washer and a socket. The lug screw holes have 1 deg draft. Divider about 99 g in PC.
-  Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (8.5 mm), and only
+  Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (about 13.6 mm; the centre channel only below the screw), and only
   those under the fuse bodies run low across the fuse channels. The input strip has a cell per terminal (walls
-  under the A- pocket, between J2 and J1, under J1). A rail-height ring sits concentric round each corner screw.
+  under the A- pocket, hugging J2 above and below, between J2 and J1, under J1). A rail-height ring sits concentric round each corner screw, blended into the skirt with R2 fillets.
   Label windows: one per channel (convex hull of its labels), R1 on every cutout corner. Margin bridges are placed
   automatically clear of the windows.
 - **Cover screws / tie-downs:** top edge has one screw per output channel, centred under its cable pair, and the left
