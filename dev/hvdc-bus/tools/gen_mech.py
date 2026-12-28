@@ -451,3 +451,5 @@ if __name__ == "__main__":
     if "--render-only" not in sys.argv:
         main()
     render()
+    import gen_viewer           # keep the interactive viewer in step with the parts (Shawn 2026-12-27)
+    gen_viewer.main()

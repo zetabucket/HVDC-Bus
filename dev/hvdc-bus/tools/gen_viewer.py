@@ -1,6 +1,9 @@
 """Interactive 3D preview (docs/hvdc_bus_3d.html): three.js scene built from the
 generated board. Board faces are textures drawn from the real copper fills, pads
-and silk; terminals and fuses are simple solids at their real sizes.
+and silk; terminals and fuses are simple solids at their real sizes. The moulded
+base, divider and compression limiters come from gen_mech.py's STEPs (mech/),
+tessellated and packed as int16 (0.01 mm) meshes. Run this after gen_pcb.py AND after
+gen_mech.py, so the viewer always matches the design (Shawn 2026-12-27).
 
 Usage: python3 gen_viewer.py   (after gen_pcb.py). Needs pcbnew and Pillow.
 """
@@ -103,10 +106,30 @@ def parts(b):
     return out
 
 
+MECH_PARTS = [("base", "#3a3b40"), ("divider", "#e8640c"), ("limiters", "#c8cacc")]
+
+
+def mech_mesh(name):
+    """STEP -> base64 int16 xyz (0.01 mm, viewer axes) + uint32 triangle indices"""
+    import array
+    import cadquery as cq
+    path = os.path.join(DEV, "mech", f"hvdc_bus_{name}.step")
+    if not os.path.exists(path):
+        return None
+    shape = cq.importers.importStep(path).val()
+    verts, tris = shape.tessellate(0.05, 0.3)
+    pos = array.array("h")
+    for v in verts:     # model (x right, y up = -board y, z up) -> viewer (x, y up, z = board y), centred
+        pos.extend((round((v.x - L.BOARD_W / 2) * 100), round(v.z * 100), round((-v.y - L.BOARD_H / 2) * 100)))
+    idx = array.array("I", [i for t in tris for i in t])
+    return dict(p=base64.b64encode(pos.tobytes()).decode(), i=base64.b64encode(idx.tobytes()).decode())
+
+
 def main():
     b = pcbnew.LoadBoard(PCB)
     data = dict(W=L.BOARD_W, H=L.BOARD_H, T=L.BOARD_T, top=face(b, pcbnew.F_Cu, pcbnew.F_SilkS, False),
-                bot=face(b, pcbnew.B_Cu, pcbnew.B_SilkS, True), parts=parts(b))
+                bot=face(b, pcbnew.B_Cu, pcbnew.B_SilkS, True), parts=parts(b),
+                mech=[dict(n=n, c=c, **m) for n, c in MECH_PARTS if (m := mech_mesh(n))])
     tpl = open(os.path.join(HERE, "viewer_template.html")).read()
     with open(OUT, "w") as fh:
         fh.write(tpl.replace("{W}", f"{L.BOARD_W:g}").replace("{H}", f"{L.BOARD_H:g}").replace("/*DATA*/null", json.dumps(data)))

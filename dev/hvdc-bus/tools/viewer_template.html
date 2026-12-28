@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HVDC-Bus 3D view</title>
-<meta name="claude:search" content="An interactive 3D model of a high-voltage fuse distribution circuit board that you can spin and zoom. It shows the green board with its copper areas, screw terminals and four bolt-down fuses. Buttons switch between top, angled and bottom views, like a PCB 3D viewer.">
+<meta name="claude:search" content="An interactive 3D model of a high-voltage fuse distribution circuit board that you can spin and zoom. It shows the green board with its copper areas, screw terminals and four bolt-down fuses, sitting in a ribbed plastic base with an orange barrier divider over it. Buttons switch between top, angled and bottom views and show or hide the base and divider, like a PCB 3D viewer.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1ec,#11161a);--ink:light-dark(#152018,#e7ece8);--mut:light-dark(#4d5b52,#9aaba1);--acc:#e8640c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -11,15 +11,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 header{position:fixed;top:0;left:0;right:0;padding:14px 16px;pointer-events:none;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
 h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
 header p{margin:0;color:var(--mut);font-size:13px}
-nav{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+nav{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 20px)}
 button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--ink);cursor:pointer}
+button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #msg{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut)}
 </style></head><body>
 <div id="msg">Loading 3D view…</div>
 <canvas id="v"></canvas>
 <header><h1>HVDC-Bus v0.1</h1><p>{W} × {H} mm · drag to orbit, pinch or scroll to zoom</p></header>
-<nav><button id="b-top">Top</button><button id="b-iso">Angled</button><button id="b-bot">Bottom</button></nav>
+<nav><button id="b-top">Top</button><button id="b-iso">Angled</button><button id="b-bot">Bottom</button><button id="t-divider" aria-pressed="true">Divider</button><button id="t-base" aria-pressed="true">Base</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -77,7 +78,20 @@ for(const p of D.parts){
     g.position.set(X(p.x),0,Z(p.y));scene.add(g);
   }
 }
-const views={top:[0,330,0.01],iso:[-150,190,200],bot:[0,-330,0.01]};
+const mech={};
+function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
+for(const m of D.mech||[]){
+  const p=b64(m.p,Int16Array),idx=b64(m.i,Uint32Array),f=new Float32Array(p.length);
+  for(let i=0;i<p.length;i++)f[i]=p[i]/100;
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(f,3));g.setIndex(new THREE.BufferAttribute(idx,1));
+  g=g.toNonIndexed();g.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({color:m.c,roughness:m.n==='limiters'?.35:.6,metalness:m.n==='limiters'?.8:0,side:THREE.DoubleSide});
+  const mesh=new THREE.Mesh(g,mat);scene.add(mesh);(mech[m.n==='limiters'?'base':m.n]??=[]).push(mesh);
+}
+for(const k of['divider','base']){const b=document.getElementById('t-'+k);
+  if(!mech[k]){b.remove();continue}
+  b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);for(const m of mech[k])m.visible=on})}
+const views={top:[0,330,0.01],iso:[-185,235,245],bot:[0,-330,0.01]};
 function go(k){cam.position.set(...views[k]);ctl.target.set(0,k==='iso'?6:0,0);ctl.update()}
 for(const k of Object.keys(views))document.getElementById('b-'+k).addEventListener('click',()=>go(k));
 go('iso');

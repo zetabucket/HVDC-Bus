@@ -20,7 +20,7 @@ Do not hand-edit `dev/hvdc-bus/kicad/hvdc_bus.kicad_pcb`: change the scripts in 
 | `gen_pcb.py` | Places parts, pours zones, silk; runs DRC to `kicad/drc_report.txt` |
 | `gen_outputs.py` | Gerbers and drill, JLC BOM and CPL (`fab/JLCPCB_upload/`), PNG previews and KiCad 3D renders `docs/hvdc_bus_3d_*.png` (kicad-cli 9+ `pcb render`, or the kicad/kicad:9.0 Docker image) |
 | `gen_mech.py` | Moulded base and screw-on divider (`mech/`, cadquery), KiCad renders `docs/hvdc_bus_mech_*.png` |
-| `gen_viewer.py` | Interactive 3D preview `docs/hvdc_bus_3d.html` (template `viewer_template.html`, silk via `svg_mask.js`) |
+| `gen_viewer.py` | Interactive 3D preview `docs/hvdc_bus_3d.html` (template `viewer_template.html`, silk via `svg_mask.js`) with the base, divider and limiters from `mech/`. `gen_mech.py` reruns it |
 
 Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm between nets and from copper to any screw washer (500 V design, `layout.HV_CLR`).
 
@@ -29,3 +29,4 @@ Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm betw
 - Shawn often has KiCad open, so tell him to close without saving and reopen after file updates.
 
 - Show Shawn KiCad 3D renders (`docs/hvdc_bus_3d_*.png`), not the three.js viewer (his request 2026-12-26).
+- Always keep the 3D viewer up to date (his request 2026-12-27): rerun `gen_viewer.py` after any board or mech change, and republish the "HVDC-Bus 3D view" artifact (slug 728b899a-1290-485d-a239-c6563f5d516b) from `docs/hvdc_bus_3d.html`.
