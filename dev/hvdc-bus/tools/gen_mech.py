@@ -7,12 +7,17 @@ way (the earlier snap-in divider and its 3 mm board holes are gone).
 Stack (z = 0 at the board's top face):
   base floor  FLOOR_T thick, top at Z_FLOOR = -(1.6 board + STANDOFF); STANDOFF clears
               the terminal legs (4.0 long, 2.4 below the board) by 1.6
-  PCB bosses  one under each of the five plated M3 holes, OD = the 7 mm washer pad,
+  PCB bosses  one under each of the five plated M3 holes, 6.4 OD (2 mm wall),
               up to the board's underside; pilot for an EJOT PT K30 / Plastite #4
               (M3 class) thread-forming screw, head on the top washer pad
   lip         a low wall round the board outline that locates the divider skirt
-  ribs        a drafted honeycomb (hex) rib pattern under the floor, plus a rim
-  ears        four corner lobes for M5 bolts into the outer IP67 enclosure, each a
+  ribs        drafted ribs under the floor laid on the load paths for vibration
+              stiffness (Shawn 2026-12-27, replaces the honeycomb): a rim, a star from
+              the centre screw through each corner PCB screw to each M5 ear and to
+              each edge midpoint, a diamond joining the edge midpoints, and short
+              stubs from the divider screw bosses to the rim
+  ears        four corner lobes, blended into the base with R25 fillets, for M5 bolts
+              into the outer IP67 enclosure, each a
               column from the rib tips up LIM_L with a SPIROL CL600 knurled aluminium
               compression limiter pressed in (CMPL 5 X 8 AK CL600)
   divider     the barrier fins / web / ribs from before (one potential per cell,
@@ -69,11 +74,11 @@ Z_FLOOR = Z_PCB_BOT - STANDOFF          # floor top (-5.6)
 FLOOR_T = 2.0
 RIB_D = 5.0                # under-floor rib depth
 RIB_W = 1.5                # under-floor rib width (nominal)
-HEX_R = 11.0               # under-floor honeycomb: hexagon corner radius (19 mm across flats)
+EAR_FILLET = 25.0          # fillet where an ear lobe meets the base outline (Shawn 2026-12-27)
 BASE_M = 11.0              # base outline past the board edge
 BASE_R = 4.0               # base corner radius
 LIP = (3.0, 3.0 + T)       # lip inner / outer offset from the board edge, up to the board's underside
-PT30P = (2.4, L.WASHER_D)  # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (= the washer pad)
+PT30P = (2.4, 6.4)         # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (2 mm wall)
 PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
 LUG_T = 2.5                # divider lug plate, on top of the lip / bosses
@@ -83,14 +88,20 @@ LUGS = [(40.0, -SCREW_OFF), (L.BOARD_W - 40.0, -SCREW_OFF), (40.0, L.BOARD_H + S
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
 # enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
 # CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
-# rated to class 10.9 bolts). Values read from the SPIROL CL600 metric table via a text
-# extraction (M5: pilot 8.47-8.63, knurl 8.82, recommended hole 8.64-8.74, ID 6.05-6.15):
-# confirm against the catalogue before tooling. The limiter runs the full clamp stack,
+# rated to class 10.9 bolts). SPIROL CL600 metric table (catalogue p.14, checked
+# 2026-12-28), M5: pilot 8.47-8.63, knurl 8.82, recommended hole 8.64-8.74, ID 6.05-6.15,
+# length +0/-0.15. The host hole is a straight core pin: any taper must stay inside the
+# 8.64-8.74 band over the limiter length (SPIROL), i.e. under ~0.35 deg, not the 3 deg
+# draft. Limiter length = host thickness. The limiter runs the full clamp stack,
 # from the rib tips (the face that sits on the enclosure) up to the bolt head.
 LIM_L = 8.0                # limiter length (standard 3 / 4 / 5 / 6 / 8)
 LIM_HOLE = 8.69            # host hole (8.64-8.74)
 LIM_OD, LIM_ID = 8.6, 6.1  # limiter model (pilot OD, ID)
-EAR_BOSS = 16.0            # ear boss OD round the limiter
+LIM_DRAFT = 0.3           # deg on the limiter hole (5 mm half -> +0.05 on dia, inside the band)
+PILOT_DRAFT = 1.0         # deg on the screw pilots
+EAR_WALL = 2.5             # wall round the limiter hole (thinned per Shawn 2026-12-27; a
+                           # touch over the 2 mm nominal for the knurl's press-fit hoop stress)
+EAR_BOSS = LIM_HOLE + 2 * EAR_WALL   # ear boss OD round the limiter (13.7)
 EAR_OFF = 9.0              # ear centre past the board corner, in x and y (clear of the divider skirt)
 
 
@@ -262,13 +273,49 @@ def build_limiters():
     return out
 
 
-def build_base():
+def base_outline():
     outline = box(-BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M)
     outline = outline.buffer(-BASE_R, join_style=2).buffer(BASE_R, 32)
+    lobes = [Point(ex, ey).buffer(EAR_BOSS / 2 + 1.5, 64) for ex, ey in ears_xy()]
+    # closing with R25 fills every concave corner (where a lobe meets an edge) with an R25
+    # fillet. The simplify drops near-collinear vertices that otherwise make GEOS's offset
+    # cut a false chord across a whole edge.
+    u = unary_union([outline] + lobes).simplify(0.02)
+    out = u.buffer(EAR_FILLET, 64).buffer(-EAR_FILLET, 64)
+    x0, y0, x1, y1 = outline.bounds                  # the edges between the fillets stay put
+    for p in ((x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2), ((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)):
+        assert out.exterior.distance(Point(p)) < 0.01, f"base outline moved at {p}"
+    return out
+
+
+def rib_lines():
+    """under-floor rib centre lines (board coordinates). Laid on the load paths from the
+    board's mass (centre screw, corner screws) to the M5 bolts, plus the edge midpoints,
+    so the first bending and twisting modes see deep ribs rather than bare floor."""
+    x0, y0, x1, y1 = -BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    c = L.HOLES[4]                                   # centre screw
+    mids = [(xm, y0), (x1, ym), (xm, y1), (x0, ym)]
+    lines = []
+    for (ex, ey), h in zip(ears_xy(), L.HOLES[:4]):  # ear -> corner screw -> centre
+        lines.append([(ex, ey), h, c])
+    for m in mids:                                   # centre -> edge midpoint
+        lines.append([c, m])
+    lines.append(mids + [mids[0]])                   # diamond through the midpoints
+    for lx, ly in LUGS:                              # divider screw bosses -> rim
+        if ly < 0 or ly > L.BOARD_H:
+            lines.append([(lx, ly), (lx, y0 if ly < 0 else y1)])
+        else:
+            lines.append([(lx, ly), (x0 if lx < 0 else x1, ly)])
+    return lines
+
+
+def build_base():
+    outline = base_outline()
     ears = ears_xy()
-    outline = unary_union([outline] + [Point(ex, ey).buffer(EAR_BOSS / 2 + 1.5, 64) for ex, ey in ears])
-    outline = outline.buffer(2.0, join_style=1).buffer(-2.0, join_style=1)      # blend the lobes
-    body = poly_solid(outline, Z_FLOOR - FLOOR_T, FLOOR_T, draft=False)   # floor: no side wall to draft but its edge
+    z_under = Z_FLOOR - FLOOR_T                      # floor underside
+    z_tip = z_under - RIB_D                          # rib tips: the face on the enclosure
+    body = poly_solid(outline, z_under, FLOOR_T)     # floor, edge drafted
     # lip round the board, up to its underside
     body = body.union(poly_solid(board_ring(*LIP), Z_FLOOR, STANDOFF))
     # PCB screw bosses (5) and divider screw bosses (8)
@@ -276,37 +323,34 @@ def build_base():
         body = body.union(poly_solid(Point(hx, hy).buffer(PT30P[1] / 2, 48), Z_FLOOR, STANDOFF))
     for lx, ly in LUGS:
         body = body.union(poly_solid(Point(lx, ly).buffer(PT30[1] / 2, 48), Z_FLOOR, STANDOFF))
-    # ear pads for the enclosure screws / compression limiters
-    z_tip = Z_FLOOR - FLOOR_T - RIB_D                  # rib tips: the face on the enclosure
+    # ear columns: LIM_L tall from the rib tips; the part above the floor underside drafts
+    # up, the part below drafts down with the ribs
+    top_h = z_tip + LIM_L - z_under
     for ex, ey in ears:
-        body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 64), z_tip, LIM_L))
-    # under-floor ribs (grid + rim), drafted downward: built upward, then mirrored
-    # honeycomb (Shawn 2026-12-27): pointy-top hexagons, HEX_R corner radius
-    x0, y0, x1, y1 = outline.bounds
-    dx, dy = math.sqrt(3) * HEX_R, 1.5 * HEX_R
-    grid = []
-    j = 0
-    y = y0
-    while y < y1 + HEX_R:
-        x = x0 + (dx / 2 if j % 2 else 0)
-        while x < x1 + dx:
-            hexa = Polygon([(x + HEX_R * math.cos(math.radians(90 + 60 * k)),
-                             y + HEX_R * math.sin(math.radians(90 + 60 * k))) for k in range(6)])
-            grid.append(hexa.exterior.buffer(RIB_W / 2, join_style=2))
-            x += dx
-        y += dy
-        j += 1
-    grid.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
-    grid = unary_union(grid).intersection(outline.buffer(-0.3))
+        body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 64), z_under, top_h))
+    # under-floor ribs + rim + lower ear columns, drafted downward: built upward, then mirrored
+    ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=2) for l in rib_lines()]
+    ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
+    ribs += [Point(ex, ey).buffer(EAR_BOSS / 2, 64) for ex, ey in ears]
+    grid = unary_union(ribs).intersection(outline.buffer(-0.3))
     under = poly_solid(grid, 0, RIB_D)
-    under = under.mirror("XY").translate((0, 0, Z_FLOOR - FLOOR_T))
+    under = under.mirror("XY").translate((0, 0, z_under))
     body = body.union(under)
-    # pilots (blind, 0.6 floor left) and the ear holes
+    # pilots (blind, 0.6 floor left), 1 deg taper with the nominal pilot at mid depth
+    # (EJOT allows up to 1 deg on a cored pilot), opening upward
     bot = Z_FLOOR - FLOOR_T + 0.6
+    ph = Z_PCB_BOT - bot + 1
     for (hx, hy), d in [((x, y), PT30P[0]) for x, y in L.HOLES] + [((x, y), PT30[0]) for x, y in LUGS]:
-        body = body.cut(cq.Workplane("XY").circle(d / 2).extrude(Z_PCB_BOT - bot + 1).translate((hx, by(hy), bot)))
+        d0 = d - ph * math.tan(math.radians(PILOT_DRAFT))
+        body = body.cut(cq.Workplane("XY").circle(d0 / 2).extrude(ph, taper=-PILOT_DRAFT).translate((hx, by(hy), bot)))
+    # limiter holes: parting at the floor underside, each half opens away from it with
+    # LIM_DRAFT, staying inside SPIROL's 8.64-8.74 band
+    d0 = LIM_HOLE - 0.03
     for ex, ey in ears:
-        body = body.cut(cq.Workplane("XY").circle(LIM_HOLE / 2).extrude(30).translate((ex, by(ey), -20)))
+        p = (ex, by(ey), z_under)
+        body = body.cut(cq.Workplane("XY").circle(d0 / 2).extrude(z_tip + LIM_L - z_under + 1, taper=-LIM_DRAFT).translate(p))
+        body = body.cut(cq.Workplane("XY").circle(d0 / 2).extrude(RIB_D + 1, taper=-LIM_DRAFT)
+                        .mirror("XY").translate(p))
     return body
 
 
