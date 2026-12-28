@@ -510,10 +510,22 @@ def build_base():
     top_h = z_tip + LIM_L - z_under
     for ex, ey in ears:
         body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 64), z_under, top_h))
+    # ear blocks (Shawn 2026-12-28): each limiter boss is merged solid into the body rather
+    # than standing as a thin ring in a moat. The block runs from the ear (R EAR_NOTCH_R +
+    # FLOOR_T round the limiter) to the board corner, clipped to the outline and the pocket,
+    # full height (rib tips to the deck). Thick section round the limiter accepted (sink).
+    corners = [(0, 0), (L.BOARD_W, 0), (0, L.BOARD_H), (L.BOARD_W, L.BOARD_H)]
+    blocks = unary_union([unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64), Point(c)]).convex_hull
+                          for e, c in zip(ears, sorted(corners, key=lambda c: (c[1] > 0, c[0] > 0)))]
+                         ).intersection(outline.buffer(-0.3))
+    for e, c in zip(ears, sorted(corners, key=lambda c: (c[1] > 0, c[0] > 0))):
+        assert math.dist(e, c) < 20, (e, c)
+    body = body.union(poly_solid(blocks.difference(pocket.buffer(FLOOR_T, join_style=2)), z_under, -z_under))
     # under-floor ribs + rim + lower ear columns, drafted downward: built upward, then mirrored
     ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=2) for l in rib_lines()]
     ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
     ribs += [Point(ex, ey).buffer(EAR_BOSS / 2, 64) for ex, ey in ears]
+    ribs.append(blocks)
     # screw bosses carried on down to the rib tips, for thread engagement in the thinner base
     ribs += [Point(h).buffer(PT30P[1] / 2, 48) for h in L.HOLES] + [Point(h).buffer(PT30[1] / 2, 48) for h in LUGS]
     grid = unary_union(ribs).intersection(outline.buffer(-0.3))
