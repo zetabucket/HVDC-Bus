@@ -85,6 +85,10 @@ both parts against the parts' envelopes and the board (must be 0).
   R1.2 in plan wherever a rib meets a rib, the rim or an ear column. Drawing note for the toolmaker: R1.2 at every
   rib root (rib to floor); the generator's CAD kernel can't fillet these on the faceted geometry, so they are not in
   the STEP. About 177 x 134 x 11 mm, 66 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
+- **Divider cover and flange:** the board margin between the divider's rail and its skirt is filled with a 1.5 mm
+  web on the board face, with windows only over the silkscreen (fuse labels, + / -, HV IN; 0.6 mm round each item,
+  read from the board) and the corner screws. A 2 mm flange at the lug level runs out to the base's outline, notched
+  R8 round each M5 ear for the washer and a socket. The lug screw holes have 1 deg draft. Divider about 90 g in PC.
 - **PCB to base:** five M3 class thread-forming screws for plastic (EJOT PT K30 or Plastite #4, ~M3 x 8) through the
   plated M3 holes into bosses (OD 7 = the washer pad, pilot 2.4, blind).
 - **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over

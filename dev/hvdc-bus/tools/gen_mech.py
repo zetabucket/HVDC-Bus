@@ -66,6 +66,10 @@ PCB_GAP = 0.5              # board edge to the skirt's inner face
 BRIDGES = ([("top", x) for x in (39.0, 68.0, 99.0, 130.0)] + [("left", y) for y in (22.0, 40.0, 64.0, 85.0)]
            + [("right", y) for y in (25.0, 50.0, 75.0)] + [("bottom", x) for x in (30.0, 60.0, 90.0, 115.0)])
 
+SILK_CLR = 0.6             # margin cover window round a silk item
+FLANGE_T = 2.0             # divider flange out to the base outline
+EAR_NOTCH_R = 8.0          # flange notch round an M5 ear: 10 mm washer, ~13 mm socket, clearance
+
 # ---------------------------------------------------------------- base (below the board)
 STANDOFF = 4.0
 Z_PCB_BOT = -L.BOARD_T
@@ -244,6 +248,19 @@ def build_divider():
         seg = {"top": [(v, Y0), (v, -e)], "bottom": [(v, Y1), (v, L.BOARD_H + e)],
                "left": [(X0, v), (-e, v)], "right": [(X1, v), (L.BOARD_W + e, v)]}[side]
         body = body.union(poly_solid(LineString(seg).buffer(T / 2, cap_style=2), 0, RAIL_H))
+    # margin cover (Shawn 2026-12-27): the board margin between the rail and the skirt is
+    # filled with a web on the board face too, so only the silkscreen and the screws show
+    band = box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + 0.2, join_style=2).difference(
+        box(X0, Y0, X1, Y1).buffer(T / 2 - 0.2, join_style=2))
+    band = band.difference(unary_union(silk_windows() + [Point(h).buffer(CORNER_R, 64) for h in L.HOLES[:4]]))
+    body = body.union(poly_solid(band, 0, WEB_T))
+    # flange (Shawn 2026-12-27): a plate from the skirt out to the base's outline, at the lug
+    # level, so the divider's footprint matches the base; notched round each M5 ear for the
+    # bolt head, washer and a socket
+    fl = base_outline().difference(box(0, 0, L.BOARD_W, L.BOARD_H).buffer(PCB_GAP + T / 2, join_style=2))
+    fl = fl.difference(unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears_xy()]))
+    fl = fl.buffer(-1.5, 64).buffer(1.5, 64)       # round the tips where a notch meets the R25 fillet
+    body = body.union(poly_solid(fl, Z_PCB_BOT, FLANGE_T))
     # screw lugs: plate from the skirt out to each base boss
     for lx, ly in LUGS:
         if ly < 0 or ly > L.BOARD_H:
@@ -252,8 +269,26 @@ def build_divider():
         else:
             pl = box(lx - 3.5, ly - 4.0, -PCB_GAP - T / 2, ly + 4.0) if lx < 0 else box(L.BOARD_W + PCB_GAP + T / 2, ly - 4.0, lx + 3.5, ly + 4.0)
         body = body.union(poly_solid(pl, Z_PCB_BOT, LUG_T))
-        body = body.cut(cq.Workplane("XY").circle(CLEAR30 / 2).extrude(20).translate((lx, by(ly), Z_PCB_BOT - 5)))
+        body = body.cut(cq.Workplane("XY").circle(CLEAR30 / 2).extrude(LUG_T + 1, taper=-PILOT_DRAFT)
+                        .translate((lx, by(ly), Z_PCB_BOT - 0.5)))       # 3.4 min at the bottom, 1 deg draft
     return body
+
+
+def silk_windows():
+    """windows in the margin cover over each top-side silk item outside the divider frame
+    (fuse labels, + / -, HV IN): the item's box plus SILK_CLR, read from the board"""
+    import pcbnew
+    b = pcbnew.LoadBoard(os.path.join(HERE, "..", "kicad", "hvdc_bus.kicad_pcb"))
+    frame = box(X0, Y0, X1, Y1)
+    out = []
+    for d in b.GetDrawings():
+        if d.GetLayer() != pcbnew.F_SilkS:
+            continue
+        bb = d.GetBoundingBox()
+        r = box(*(pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
+        if not frame.buffer(-T).contains(r):
+            out.append(r.buffer(SILK_CLR, join_style=2))
+    return out
 
 
 def ears_xy():
