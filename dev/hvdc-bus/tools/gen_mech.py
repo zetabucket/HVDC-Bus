@@ -10,7 +10,6 @@ Stack (z = 0 at the board's top face):
   PCB bosses  one under each of the five plated M3 holes, 6.4 OD (2 mm wall),
               up to the board's underside; pilot for an EJOT PT K30 / Plastite #4
               (M3 class) thread-forming screw, head on the top washer pad
-  lip         a low wall round the board outline that locates the divider skirt
   ribs        drafted ribs under the floor laid on the load paths for vibration
               stiffness (Shawn 2026-12-27, replaces the honeycomb): a rim, a star from
               the centre screw through each corner PCB screw to each M5 ear and to
@@ -74,14 +73,14 @@ Z_FLOOR = Z_PCB_BOT - STANDOFF          # floor top (-5.6)
 FLOOR_T = 2.0
 RIB_D = 5.0                # under-floor rib depth
 RIB_W = 1.5                # under-floor rib width (nominal)
+RIB_R = 1.2                # fillet at rib/rib and rib/wall junctions (plan) and rib roots
 EAR_FILLET = 25.0          # fillet where an ear lobe meets the base outline (Shawn 2026-12-27)
 BASE_M = 11.0              # base outline past the board edge
 BASE_R = 4.0               # base corner radius
-LIP = (3.0, 3.0 + T)       # lip inner / outer offset from the board edge, up to the board's underside
 PT30P = (2.4, 6.4)         # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (2 mm wall)
 PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
-LUG_T = 2.5                # divider lug plate, on top of the lip / bosses
+LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
 LUGS = [(40.0, -SCREW_OFF), (L.BOARD_W - 40.0, -SCREW_OFF), (40.0, L.BOARD_H + SCREW_OFF),
         (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF), (-SCREW_OFF, 30.0), (-SCREW_OFF, L.BOARD_H - 30.0),
@@ -245,7 +244,7 @@ def build_divider():
         seg = {"top": [(v, Y0), (v, -e)], "bottom": [(v, Y1), (v, L.BOARD_H + e)],
                "left": [(X0, v), (-e, v)], "right": [(X1, v), (L.BOARD_W + e, v)]}[side]
         body = body.union(poly_solid(LineString(seg).buffer(T / 2, cap_style=2), 0, RAIL_H))
-    # screw lugs: plate from the skirt out over the lip to each base boss
+    # screw lugs: plate from the skirt out to each base boss
     for lx, ly in LUGS:
         if ly < 0 or ly > L.BOARD_H:
             pl = box(lx - 4.0, min(ly, 0) - 4.0 if ly < 0 else L.BOARD_H, lx + 4.0, ly + 4.0 if ly > 0 else 0)
@@ -316,8 +315,7 @@ def build_base():
     z_under = Z_FLOOR - FLOOR_T                      # floor underside
     z_tip = z_under - RIB_D                          # rib tips: the face on the enclosure
     body = poly_solid(outline, z_under, FLOOR_T)     # floor, edge drafted
-    # lip round the board, up to its underside
-    body = body.union(poly_solid(board_ring(*LIP), Z_FLOOR, STANDOFF))
+    # no lip round the board (removed per Shawn 2026-12-27): the divider skirt is located by its eight screws
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
         body = body.union(poly_solid(Point(hx, hy).buffer(PT30P[1] / 2, 48), Z_FLOOR, STANDOFF))
@@ -333,6 +331,8 @@ def build_base():
     ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
     ribs += [Point(ex, ey).buffer(EAR_BOSS / 2, 64) for ex, ey in ears]
     grid = unary_union(ribs).intersection(outline.buffer(-0.3))
+    # R1.2 in plan wherever a rib meets a rib, the rim or an ear column (Shawn 2026-12-27)
+    grid = grid.buffer(RIB_R, 32).buffer(-RIB_R, 32).intersection(outline.buffer(-0.3))
     under = poly_solid(grid, 0, RIB_D)
     under = under.mirror("XY").translate((0, 0, z_under))
     body = body.union(under)

@@ -74,7 +74,7 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 `kicad/HVDCBus.3dshapes/` for the renders `docs/hvdc_bus_mech_{iso,top,under}.png`. Run after `gen_pcb.py`; it checks
 both parts against the parts' envelopes and the board (must be 0).
 
-- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), a lip round the board, and four
+- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), no lip (the divider is located by its screws), and four
   corner ears for M5 bolts into the outer IP67 enclosure, blended into the base with R25 fillets. Under the floor,
   5 mm deep, 1.5 mm drafted ribs laid on the load paths for vibration stiffness: a rim, a star from the centre screw
   through each corner PCB screw to each ear and to each edge midpoint, a diamond joining the edge midpoints, and stubs
@@ -82,7 +82,9 @@ both parts against the parts' envelopes and the board (must be 0).
   the enclosure) up 8 mm, with a SPIROL CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600, in
   an 8.69 mm hole (SPIROL CL600 table: hole 8.64-8.74, any taper inside that band, so the hole has 0.3 deg, not 3).
   PCB bosses 6.4 mm OD (2 mm wall). Every face is drafted: 3 deg on walls and ribs, 1 deg on the screw pilots.
-  About 177 x 134 x 11 mm, 71 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
+  R1.2 in plan wherever a rib meets a rib, the rim or an ear column. Drawing note for the toolmaker: R1.2 at every
+  rib root (rib to floor); the generator's CAD kernel can't fillet these on the faceted geometry, so they are not in
+  the STEP. About 177 x 134 x 11 mm, 66 g in PC. The rib layout follows the load paths but has not had a modal (FE) check.
 - **PCB to base:** five M3 class thread-forming screws for plastic (EJOT PT K30 or Plastite #4, ~M3 x 8) through the
   plated M3 holes into bosses (OD 7 = the washer pad, pilot 2.4, blind).
 - **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over
