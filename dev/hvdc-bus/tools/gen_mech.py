@@ -12,8 +12,9 @@ Stack (z = 0 at the board's top face):
               (M3 class) thread-forming screw, head on the top washer pad
   lip         a low wall round the board outline that locates the divider skirt
   ribs        a drafted honeycomb (hex) rib pattern under the floor, plus a rim
-  ears        four corner holes for the outer IP67 enclosure (dia 5.5, M5 with a
-              compression limiter)
+  ears        four corner lobes for M5 bolts into the outer IP67 enclosure, each a
+              column from the rib tips up LIM_L with a SPIROL CL600 knurled aluminium
+              compression limiter pressed in (CMPL 5 X 8 AK CL600)
   divider     the barrier fins / web / ribs from before (one potential per cell,
               two walls per fuse), now tied by low bridges across the board margin
               (clear of the silkscreen) to a skirt just outside the board edge; the
@@ -80,7 +81,17 @@ CLEAR30 = 3.4              # M3 clearance through a lug
 LUGS = [(40.0, -SCREW_OFF), (L.BOARD_W - 40.0, -SCREW_OFF), (40.0, L.BOARD_H + SCREW_OFF),
         (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF), (-SCREW_OFF, 30.0), (-SCREW_OFF, L.BOARD_H - 30.0),
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
-EAR_D, EAR_BOSS, EAR_IN = 5.5, 12.0, 5.5   # enclosure holes at the base corners
+# enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
+# CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
+# rated to class 10.9 bolts). Values read from the SPIROL CL600 metric table via a text
+# extraction (M5: pilot 8.47-8.63, knurl 8.82, recommended hole 8.64-8.74, ID 6.05-6.15):
+# confirm against the catalogue before tooling. The limiter runs the full clamp stack,
+# from the rib tips (the face that sits on the enclosure) up to the bolt head.
+LIM_L = 8.0                # limiter length (standard 3 / 4 / 5 / 6 / 8)
+LIM_HOLE = 8.69            # host hole (8.64-8.74)
+LIM_OD, LIM_ID = 8.6, 6.1  # limiter model (pilot OD, ID)
+EAR_BOSS = 16.0            # ear boss OD round the limiter
+EAR_OFF = 9.0              # ear centre past the board corner, in x and y (clear of the divider skirt)
 
 
 def by(y):
@@ -235,11 +246,28 @@ def build_divider():
     return body
 
 
+def ears_xy():
+    return [(-EAR_OFF, -EAR_OFF), (L.BOARD_W + EAR_OFF, -EAR_OFF),
+            (-EAR_OFF, L.BOARD_H + EAR_OFF), (L.BOARD_W + EAR_OFF, L.BOARD_H + EAR_OFF)]
+
+
+def build_limiters():
+    """the four compression limiters, seated in the ears (render only)"""
+    z_tip = Z_FLOOR - FLOOR_T - RIB_D
+    out = None
+    for ex, ey in ears_xy():
+        t = (cq.Workplane("XY").circle(LIM_OD / 2).circle(LIM_ID / 2).extrude(LIM_L)
+             .translate((ex, by(ey), z_tip)))
+        out = t if out is None else out.union(t)
+    return out
+
+
 def build_base():
     outline = box(-BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M)
     outline = outline.buffer(-BASE_R, join_style=2).buffer(BASE_R, 32)
-    ears = [(-BASE_M + EAR_IN, -BASE_M + EAR_IN), (L.BOARD_W + BASE_M - EAR_IN, -BASE_M + EAR_IN),
-            (-BASE_M + EAR_IN, L.BOARD_H + BASE_M - EAR_IN), (L.BOARD_W + BASE_M - EAR_IN, L.BOARD_H + BASE_M - EAR_IN)]
+    ears = ears_xy()
+    outline = unary_union([outline] + [Point(ex, ey).buffer(EAR_BOSS / 2 + 1.5, 64) for ex, ey in ears])
+    outline = outline.buffer(2.0, join_style=1).buffer(-2.0, join_style=1)      # blend the lobes
     body = poly_solid(outline, Z_FLOOR - FLOOR_T, FLOOR_T, draft=False)   # floor: no side wall to draft but its edge
     # lip round the board, up to its underside
     body = body.union(poly_solid(board_ring(*LIP), Z_FLOOR, STANDOFF))
@@ -249,8 +277,9 @@ def build_base():
     for lx, ly in LUGS:
         body = body.union(poly_solid(Point(lx, ly).buffer(PT30[1] / 2, 48), Z_FLOOR, STANDOFF))
     # ear pads for the enclosure screws / compression limiters
+    z_tip = Z_FLOOR - FLOOR_T - RIB_D                  # rib tips: the face on the enclosure
     for ex, ey in ears:
-        body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 48), Z_FLOOR, 2.0))
+        body = body.union(poly_solid(Point(ex, ey).buffer(EAR_BOSS / 2, 64), z_tip, LIM_L))
     # under-floor ribs (grid + rim), drafted downward: built upward, then mirrored
     # honeycomb (Shawn 2026-12-27): pointy-top hexagons, HEX_R corner radius
     x0, y0, x1, y1 = outline.bounds
@@ -269,8 +298,6 @@ def build_base():
         j += 1
     grid.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
     grid = unary_union(grid).intersection(outline.buffer(-0.3))
-    for ex, ey in ears:
-        grid = grid.difference(Point(ex, ey).buffer(EAR_BOSS / 2 + 0.5, 48))
     under = poly_solid(grid, 0, RIB_D)
     under = under.mirror("XY").translate((0, 0, Z_FLOOR - FLOOR_T))
     body = body.union(under)
@@ -279,7 +306,7 @@ def build_base():
     for (hx, hy), d in [((x, y), PT30P[0]) for x, y in L.HOLES] + [((x, y), PT30[0]) for x, y in LUGS]:
         body = body.cut(cq.Workplane("XY").circle(d / 2).extrude(Z_PCB_BOT - bot + 1).translate((hx, by(hy), bot)))
     for ex, ey in ears:
-        body = body.cut(cq.Workplane("XY").circle(EAR_D / 2).extrude(30).translate((ex, by(ey), -20)))
+        body = body.cut(cq.Workplane("XY").circle(LIM_HOLE / 2).extrude(30).translate((ex, by(ey), -20)))
     return body
 
 
@@ -339,6 +366,7 @@ def main():
     base = build_base()
     sd = save(div, "divider", (0.95, 0.55, 0.1))
     sb = save(base, "base", (0.25, 0.25, 0.27))
+    save(build_limiters(), "limiters", (0.78, 0.79, 0.8))
     print(f"interference with parts and board: {interference(cq.importers.importStep(sd), cq.importers.importStep(sb)):.3f}")
 
 
@@ -358,7 +386,7 @@ def render():
     fp.SetReference("MECH1")
     fp.Reference().SetVisible(False)
     fp.SetPosition(pcbnew.VECTOR2I(0, 0))
-    for n in ("divider", "base"):
+    for n in ("divider", "base", "limiters"):
         m = pcbnew.FP_3DMODEL()
         m.m_Filename = f"${{KIPRJMOD}}/HVDCBus.3dshapes/HVDCBus_{n}.step"
         fp.Models().push_back(m)
