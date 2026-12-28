@@ -421,9 +421,13 @@ def silk_windows():
     return [unary_union(g).convex_hull for g in groups.values()]
 
 
+EAR_PITCH = (math.ceil(L.BOARD_W + 2 * EAR_OFF), math.ceil(L.BOARD_H + 2 * EAR_OFF))   # whole mm (Shawn 2026-12-28)
+
+
 def ears_xy():
-    return [(-EAR_OFF, -EAR_OFF), (L.BOARD_W + EAR_OFF, -EAR_OFF),
-            (-EAR_OFF, L.BOARD_H + EAR_OFF), (L.BOARD_W + EAR_OFF, L.BOARD_H + EAR_OFF)]
+    """M5 enclosure bolt pattern: EAR_PITCH, whole millimetres, centred on the board"""
+    cx, cy, hx, hy = L.BOARD_W / 2, L.BOARD_H / 2, EAR_PITCH[0] / 2, EAR_PITCH[1] / 2
+    return [(cx - hx, cy - hy), (cx + hx, cy - hy), (cx - hx, cy + hy), (cx + hx, cy + hy)]
 
 
 def build_limiters():

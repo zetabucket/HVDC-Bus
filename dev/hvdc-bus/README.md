@@ -77,7 +77,7 @@ both parts against the parts' envelopes and the board (must be 0).
 - **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), the board inset in a pocket (Shawn 2026-12-28): a 2 mm pocket wall rises to a 2 mm deck
   level with the board's top face, so the divider's flange and web seat plane to plane on z = 0 (about 5400 mm2 of deck);
   the deck is open and ribbed underneath, the divider screw bosses run from the floor level up to it, and four
-  corner ears for M5 bolts into the outer IP67 enclosure, blended into the base with R25 fillets. Under the floor,
+  corner ears for M5 bolts into the outer IP67 enclosure on a 168 x 117 mm pattern (whole mm, centred on the board), blended into the base with R25 fillets. Under the floor,
   5 mm deep, 1.5 mm drafted ribs laid on the load paths for vibration stiffness: a rim, a star from the centre screw
   through each corner PCB screw to each ear and to each edge midpoint, a diamond joining the edge midpoints, and stubs
   from the divider screw bosses to the rim. Each ear is a 13.7 mm column (2.5 mm wall) from the rib tips (the face on
