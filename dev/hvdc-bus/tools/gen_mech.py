@@ -326,8 +326,9 @@ def build_divider():
     rel = rel.intersection(foot.buffer(1.0))
     if not rel.is_empty:
         body = body.cut(poly_solid(rel, -0.01, PAD_RELIEF_H))
-    # skirt just outside the board edge, from the base floor to the rail top
-    body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + T), Z_FLOOR, RAIL_H - Z_FLOOR))
+    # skirt just outside the board edge, from the base deck (board top level) to the rail top;
+    # below that the base's pocket wall surrounds the board (Shawn 2026-12-28, board inset)
+    body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + T), 0, RAIL_H))
     # bridges over the board margin, rail to skirt
     for side, v in bridges():
         e = PCB_GAP + T / 2
@@ -359,7 +360,7 @@ def build_divider():
     fl = base_outline().difference(board_shape(PCB_GAP + T / 2))
     fl = fl.difference(unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears_xy()]))
     fl = fl.buffer(-1.5, 64).buffer(1.5, 64)       # round the tips where a notch meets the R25 fillet
-    body = body.union(poly_solid(fl, Z_PCB_BOT, FLANGE_T))
+    body = body.union(poly_solid(fl, 0, FLANGE_T))     # on the base deck, level with the board top
     # screw lugs: plate from the skirt out to each base boss
     for lx, ly in LUGS:
         if ly < 0 or ly > L.BOARD_H:
@@ -367,9 +368,9 @@ def build_divider():
             pl = box(lx - 4.0, ly - 3.5, lx + 4.0, -PCB_GAP - T / 2) if ly < 0 else box(lx - 4.0, L.BOARD_H + PCB_GAP + T / 2, lx + 4.0, ly + 3.5)
         else:
             pl = box(lx - 3.5, ly - 4.0, -PCB_GAP - T / 2, ly + 4.0) if lx < 0 else box(L.BOARD_W + PCB_GAP + T / 2, ly - 4.0, lx + 3.5, ly + 4.0)
-        body = body.union(poly_solid(pl, Z_PCB_BOT, LUG_T))
+        body = body.union(poly_solid(pl, 0, LUG_T))
         body = body.cut(cq.Workplane("XY").circle(CLEAR30 / 2).extrude(LUG_T + 1, taper=-PILOT_DRAFT)
-                        .translate((lx, by(ly), Z_PCB_BOT - 0.5)))       # 3.4 min at the bottom, 1 deg draft
+                        .translate((lx, by(ly), -0.5)))       # 3.4 min at the bottom, 1 deg draft
     return body
 
 
@@ -478,13 +479,26 @@ def build_base():
     ears = ears_xy()
     z_under = Z_FLOOR - FLOOR_T                      # floor underside
     z_tip = z_under - RIB_D                          # rib tips: the face on the enclosure
-    body = poly_solid(outline, z_under, FLOOR_T)     # floor, edge drafted
+    # board inset (Shawn 2026-12-28): the board sits in a pocket and the base's deck round it
+    # is level with the board's top face, so the divider's flange and web seat on one flat
+    # plane (z = 0). Pocket floor as before (4 mm under the board), a FLOOR_T pocket wall up
+    # to the deck, a FLOOR_T deck, open underneath (ribbed) so every wall stays FLOOR_T.
+    pocket = board_shape(PCB_GAP)
+    notches = unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears])
+    deck = outline.difference(pocket).difference(notches)
+    body = poly_solid(pocket.buffer(FLOOR_T, join_style=2), z_under, FLOOR_T)     # pocket floor
+    body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + FLOOR_T), z_under, -z_under))   # pocket wall
+    body = body.union(poly_solid(deck, -FLOOR_T, FLOOR_T))                          # deck
+    nw = unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64) for e in ears]).difference(notches).intersection(outline)
+    body = body.union(poly_solid(nw, z_under, -z_under))                            # notch walls round the ears
+    ear_floor = outline.intersection(notches)
+    body = body.union(poly_solid(ear_floor, z_under, FLOOR_T))                      # ear floor
     # no lip round the board (removed per Shawn 2026-12-27): the divider skirt is located by its eight screws
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
         body = body.union(poly_solid(Point(hx, hy).buffer(PT30P[1] / 2, 48), Z_FLOOR, STANDOFF))
-    for lx, ly in LUGS:
-        body = body.union(poly_solid(Point(lx, ly).buffer(PT30[1] / 2, 48), Z_FLOOR, STANDOFF))
+    for lx, ly in LUGS:      # divider screw bosses: under the deck, from the floor level up
+        body = body.union(poly_solid(Point(lx, ly).buffer(PT30[1] / 2, 48), z_under, -FLOOR_T - z_under))
     # ear columns: LIM_L tall from the rib tips; the part above the floor underside drafts
     # up, the part below drafts down with the ribs
     top_h = z_tip + LIM_L - z_under
@@ -500,11 +514,17 @@ def build_base():
     under = poly_solid(grid, 0, RIB_D)
     under = under.mirror("XY").translate((0, 0, z_under))
     body = body.union(under)
+    # under the deck the ribs and rim run on up to the deck's underside
+    dg = grid.intersection(deck.difference(pocket.buffer(FLOOR_T, join_style=2)))
+    if not dg.is_empty:
+        h = -FLOOR_T - z_tip
+        body = body.union(poly_solid(dg, 0, h).mirror("XY").translate((0, 0, -FLOOR_T)))
     # pilots (blind, 0.6 floor left), 1 deg taper with the nominal pilot at mid depth
     # (EJOT allows up to 1 deg on a cored pilot), opening upward
-    bot = Z_FLOOR - FLOOR_T + 0.6
-    ph = Z_PCB_BOT - bot + 1
-    for (hx, hy), d in [((x, y), PT30P[0]) for x, y in L.HOLES] + [((x, y), PT30[0]) for x, y in LUGS]:
+    for (hx, hy), d, top in ([((x, y), PT30P[0], Z_PCB_BOT) for x, y in L.HOLES]
+                             + [((x, y), PT30[0], 0.0) for x, y in LUGS]):
+        bot = z_under + 0.6                          # blind, 0.6 floor left
+        ph = top - bot + 1
         d0 = d - ph * math.tan(math.radians(PILOT_DRAFT))
         body = body.cut(cq.Workplane("XY").circle(d0 / 2).extrude(ph, taper=-PILOT_DRAFT).translate((hx, by(hy), bot)))
     # limiter holes: parting at the floor underside, each half opens away from it with

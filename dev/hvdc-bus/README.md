@@ -74,7 +74,9 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 `kicad/HVDCBus.3dshapes/` for the renders `docs/hvdc_bus_mech_{iso,top,under}.png`. Run after `gen_pcb.py`; it checks
 both parts against the parts' envelopes and the board (must be 0).
 
-- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), no lip (the divider is located by its screws), and four
+- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), the board inset in a pocket (Shawn 2026-12-28): a 2 mm pocket wall rises to a 2 mm deck
+  level with the board's top face, so the divider's flange and web seat plane to plane on z = 0 (about 5400 mm2 of deck);
+  the deck is open and ribbed underneath, the divider screw bosses run from the floor level up to it, and four
   corner ears for M5 bolts into the outer IP67 enclosure, blended into the base with R25 fillets. Under the floor,
   5 mm deep, 1.5 mm drafted ribs laid on the load paths for vibration stiffness: a rim, a star from the centre screw
   through each corner PCB screw to each ear and to each edge midpoint, a diamond joining the edge midpoints, and stubs
