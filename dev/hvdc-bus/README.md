@@ -17,7 +17,7 @@ and HV- input, four individually fused outputs, nothing active.
 | Input (left edge) | J1 HV+ and J2 HV-: SAMZO 91165401D5 M5 PCB terminals (LCSC C54451086), 60 A, 2.5 N*m, 6.5 mm above the board |
 | Outputs (top edge) | A, B, C, D, left to right. Each is a terminal pair for ring-lug jumpers to a TE HVA 280 bulkhead header: + on an M5 terminal (J3/5/7/9, SAMZO 91165401D5), - on an M4 terminal (J4/6/8/10, STEIPU ST-303-43H2, 6.2 mm above the board, so the M4 and M5 tops are level within 0.3 mm) 16 mm apart. The different screw sizes are the poka-yoke against crossing polarity |
 | Fuses | F1-F4: ISO bolt-down fuses (Littelfuse 10EV ZXPISO or the Mersen equivalent), screw pitch 53.0 mm, each held by two STEIPU ST-303-43H2 M4 PCB terminals (XT1-XT8, LCSC C48687438) |
-| Mounting | Six M3 screws: four corners, the board centre, and one on the bottom edge between fuses B and C. Copper keeps 2.5 mm from the washer pad (6.0 mm radius); the two right-hand screws keep 5.0 mm (8.5 mm radius), 1 kV creepage per IEC 60664-1, pollution degree 2, material group III |
+| Mounting | Five M3 screws: four corners and the board centre. Copper keeps 2.5 mm from the washer pad (6.0 mm radius); the two right-hand screws keep 5.0 mm (8.5 mm radius), 1 kV creepage per IEC 60664-1, pollution degree 2, material group III |
 
 | Output | Load (RX-7 plan) | Suggested fuse |
 |---|---|---|
@@ -30,7 +30,7 @@ and HV- input, four individually fused outputs, nothing active.
 Every net is poured identically on both layers, and HV+ and HV- copper never overlap in plan, so no + / - pair is separated only by the 1.6 mm laminate.
 Copper is 2 oz on both layers; `tools/gen_xsection.py` measures the real fills and writes `docs/hvdc_bus_xsection.png`. Ampacity is IPC-2221 (outer layers) applied once to the combined section of both layers, not rated per layer and summed (that ignores the layers heating each other and overstates by about 20 %); 155 Tg FR4 allows a 40 C rise. The 60 A input terminals, not the copper, set the board's rating.
 - **HV- return:** a 13.5 mm tooth down from every - (M4) terminal, between the output bars, into a band across the middle of the board under the fuse bodies, fed by J2 from the left. Narrowest about 25.6 mm (at the centre screw), about 126 A at a 40 C rise.
-- **HV+ bus:** one pour from below the HV- band to the bottom edge, through every bus-side fuse terminal, fed by J1. Narrowest about 13.1 mm, between the centre and bottom-edge screws, carrying only the C+D loads: about 78 A at a 40 C rise (fuses there are 30 A and 40 A). Everywhere else at least 22.9 mm (about 117 A).
+- **HV+ bus:** one pour from below the HV- band to the bottom edge, through every bus-side fuse terminal, fed by J1. Narrowest about 22.9 mm, through fuse A's terminal holes (B+C+D loads), about 117 A at a 40 C rise.
 - **Fused outputs:** per channel, a 13.5 mm bar from the + (M5) terminal down to the output-side fuse terminal (one channel, 30 A max in use), about 80 A at 40 C.
 - The centre screw sits on the gap between the HV- band and the HV+ pour, midway between fuses B and C, so its keep-out takes the same bite from each; it also anchors the B/C divider (no divider hole there).
 - **Spacing (500 V design):** 2.5 mm between nets on any layer and from copper to any screw washer (IPC-2221B B2, 301-500 V: 2.5 mm; IEC 60664-1 table F.4, printed wiring, pollution degree 2, 500 V: 2.5 mm). Copper is 2.5 mm from the board edge. The RX-7 pack peaks at 454 V.
@@ -74,8 +74,10 @@ JLCPCB: upload the three files in `fab/JLCPCB_upload/`. Order 2 layers, 2 oz out
 `kicad/HVDCBus.3dshapes/` for the renders `docs/hvdc_bus_mech_{iso,top,under}.png`. Run after `gen_pcb.py`; it checks
 both parts against the parts' envelopes and the board (must be 0).
 
-- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), no lip (the divider is located by its screws), and four
-  corner ears for M5 bolts into the outer IP67 enclosure, blended into the base with R25 fillets. Under the floor,
+- **Base:** 2 mm floor 4 mm under the board (the terminal legs reach 2.4 mm below it), the board inset in a pocket (Shawn 2026-12-28): a 2 mm pocket wall rises to a 2 mm deck
+  level with the board's top face, so the divider's flange and web seat plane to plane on z = 0 (about 5400 mm2 of deck);
+  the deck is open and ribbed underneath, the divider screw bosses run from the floor level up to it, and four
+  corner ears for M5 bolts into the outer IP67 enclosure on a 168 x 117 mm pattern (whole mm, centred on the board), blended into the base with R25 fillets. Under the floor,
   5 mm deep, 1.5 mm drafted ribs laid on the load paths for vibration stiffness: a rim, a star from the centre screw
   through each corner PCB screw to each ear and to each edge midpoint, a diamond joining the edge midpoints, and stubs
   from the divider screw bosses to the rim. Each ear is a 13.7 mm column (2.5 mm wall) from the rib tips (the face on
@@ -90,17 +92,16 @@ both parts against the parts' envelopes and the board (must be 0).
   read from the board) and the corner screws. A 2 mm flange at the lug level runs out to the base's outline, notched
   R8 round each M5 ear for the washer and a socket. The lug screw holes have 1 deg draft. Divider about 99 g in PC.
   Walls and full-height ribs are 30 mm tall and 3 mm thick at mid height (4.6 mm at the foot after draft), with a 0.5 mm x 2 mm
-  solder relief in the foot wherever one passes a terminal pad; the pocket fins under the - terminals and the top-left frame
-  edge stay 2 mm (no room beside the terminal body). The input walls and the walls between output channels run on over
-  the margin to the skirt where no label is in the way. The centre label window has walls top and bottom and a rib through
-  the centre screw tube. Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (about 13.6 mm; the centre channel only below the screw), and only
+  solder relief in the foot wherever one passes a terminal pad; every full-height wall, rib, corner arc and the bottom rail is the same
+  3 mm (Shawn 2026-12-28); the centre screw tube is a 3 mm ring tangent to the B/C walls (bore 5.0 at the board). The walls round HV- IN and HV+ IN (HV+ IN label centred on J1) and the walls between
+  output channels run on over the margin to the skirt; the wall under J1 stops at the bottom-left screw ring. The centre label window has a wall at the top; the screw tube closes it below. Walls run straight rail to rail (no jogs); the cross ribs in the - channels are evenly spaced (about 13.6 mm; the centre channel only below the screw), and only
   those under the fuse bodies run low across the fuse channels. The input strip has a cell per terminal (walls
   under the A- pocket, hugging J2 above and below, between J2 and J1, under J1). A rail-height ring sits concentric round each corner screw, blended into the skirt with R2 fillets.
   Label windows: one per channel (convex hull of its labels), R1 on every cutout corner. Margin bridges sit in line with the walls
   and ribs inside the frame, dropped where they would cross a window.
-- **Cover screws / tie-downs:** top edge has one screw per output channel, centred under its cable pair, and the left
-  edge one at each input terminal (plus one above), so each can also carry a screw-mount cable-tie base for strain
-  relief.
+- **Cover screws / tie-downs:** eight, two per edge (Shawn 2026-12-28). Top: on the walls between channels A/B
+  and C/D, each able to carry a screw-mount cable-tie base for two channels' cables; left: at J2 and J1 for the input
+  cables; bottom 40 mm and right 30 mm in from the corners.
 - **PCB to base:** five M3 class thread-forming screws for plastic (EJOT PT K30 or Plastite #4, ~M3 x 8) through the
   plated M3 holes into bosses (OD 6.4, pilot 2.4, blind).
 - **Divider:** the barrier fins, web and ribs (one potential per cell, two walls per fuse), tied by low bridges over
@@ -116,6 +117,6 @@ cover it with 0.3 mm to spare and it keeps 0.5 mm from every pad.
 
 ## Mounting holes
 
-The six M3 holes are plated (3.4 finished) with a 7 mm pad on both faces, the size of the DIN 125 washer, for a hard
+The five M3 holes are plated (3.4 finished) with a 7 mm pad on both faces, the size of the DIN 125 washer, for a hard
 clamp face that won't creep like bare laminate. No net: the pad is at chassis potential through the screw. HV copper
 keeps 2.5 mm from the pad (the 6.0 mm keep-out radius); 5.0 mm (8.5 mm) at the two right-hand screws.
