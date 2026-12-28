@@ -30,3 +30,10 @@ Keep DRC at 0 violations, 0 unconnected and 0 footprint errors. Keep 2.5 mm betw
 
 - Show Shawn KiCad 3D renders (`docs/hvdc_bus_3d_*.png`), not the three.js viewer (his request 2026-12-26).
 - Always keep the 3D viewer up to date (his request 2026-12-27): rerun `gen_viewer.py` after any board or mech change, and republish the "HVDC-Bus 3D view" artifact (slug 728b899a-1290-485d-a239-c6563f5d516b) from `docs/hvdc_bus_3d.html`.
+
+## Mechanical design rules (Shawn 2026-12-28)
+- Four-corner features (fastener clearance holes, heat-set inserts, fir-tree or snap-fit holes): radius the body's outer profile concentric with each feature. Not for PCBs: PCBs keep square corners.
+- Four-corner mounting through-holes: one hole nominal +0.2 mm (4-way locator), the hole diagonally far from it a slot nominal +0.2 mm wide with 2 mm centre-to-centre (2-way locator), the other two nominal +15 % (clearance).
+- Plastic parts: at least 3 deg draft everywhere and no undercuts; inserts, fasteners, clips, zip-tie bosses/debosses and alternating-finger J-hook wire tracks get through-cutouts so they mould without side actions.
+- Plastic parts: edges within 80-100 deg of the parting line get R1 inside corners and R2 outside corners (die life).
+- Any connector bulkhead, panel-mount or pass-through part that is specified: pull the maker's CAD or drawing and check interference on its real dimensions.
