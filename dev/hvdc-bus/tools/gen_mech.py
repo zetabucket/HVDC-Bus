@@ -370,7 +370,7 @@ def build_divider():
             pl = box(lx - 4.0, ly - 3.5, lx + 4.0, -PCB_GAP - T / 2) if ly < 0 else box(lx - 4.0, L.BOARD_H + PCB_GAP + T / 2, lx + 4.0, ly + 3.5)
         else:
             pl = box(lx - 3.5, ly - 4.0, -PCB_GAP - T / 2, ly + 4.0) if lx < 0 else box(L.BOARD_W + PCB_GAP + T / 2, ly - 4.0, lx + 3.5, ly + 4.0)
-        body = body.union(poly_solid(pl, 0, LUG_T))
+        body = body.union(poly_solid(pl, 0, FLANGE_T))   # flush with the flange (no raised pads)
         body = body.cut(cq.Workplane("XY").circle(CLEAR30 / 2).extrude(LUG_T + 1, taper=-PILOT_DRAFT)
                         .translate((lx, by(ly), -0.5)))       # 3.4 min at the bottom, 1 deg draft
     return body
@@ -490,15 +490,19 @@ def build_base():
     # plane (z = 0). Pocket floor as before (4 mm under the board), a FLOOR_T pocket wall up
     # to the deck, a FLOOR_T deck, open underneath (ribbed) so every wall stays FLOOR_T.
     pocket = board_shape(PCB_GAP)
-    notches = unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears])
-    deck = outline.difference(pocket).difference(notches)
+    # outer wall (Shawn 2026-12-28, no aberrations on the profile): one FLOOR_T band, rib tips
+    # to deck top, a single draft face that is the outline at the top and closes in downward
+    # (parting line at the deck edge). Everything else stays INSET of the outline so it never
+    # breaks through the outer face as steps or slivers.
+    inner = outline.buffer(-1.0)
+    mid = outline.buffer(-(-z_tip) / 2 * TAN)
+    rim = mid.difference(mid.buffer(-FLOOR_T))
+    deck = inner.difference(pocket)
     body = poly_solid(pocket.buffer(FLOOR_T, join_style=2), z_under, FLOOR_T)     # pocket floor
     body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + FLOOR_T), z_under, -z_under))   # pocket wall
     body = body.union(poly_solid(deck, -FLOOR_T, FLOOR_T))                          # deck
-    nw = unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64) for e in ears]).difference(notches).intersection(outline)
-    body = body.union(poly_solid(nw, z_under, -z_under))                            # notch walls round the ears
-    ear_floor = outline.intersection(notches)
-    body = body.union(poly_solid(ear_floor, z_under, FLOOR_T))                      # ear floor
+    body = body.union(poly_solid(rim, 0, -z_tip).mirror("XY"))                      # outer wall
+    # (no notch walls or notch floor: the ear blocks below fill the old moat round each ear)
     # no lip round the board (removed per Shawn 2026-12-27): the divider skirt is located by its eight screws
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
@@ -517,20 +521,19 @@ def build_base():
     corners = [(0, 0), (L.BOARD_W, 0), (0, L.BOARD_H), (L.BOARD_W, L.BOARD_H)]
     blocks = unary_union([unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64), Point(c)]).convex_hull
                           for e, c in zip(ears, sorted(corners, key=lambda c: (c[1] > 0, c[0] > 0)))]
-                         ).intersection(outline.buffer(-0.3))
+                         ).intersection(inner)
     for e, c in zip(ears, sorted(corners, key=lambda c: (c[1] > 0, c[0] > 0))):
         assert math.dist(e, c) < 20, (e, c)
     body = body.union(poly_solid(blocks.difference(pocket.buffer(FLOOR_T, join_style=2)), z_under, -z_under))
     # under-floor ribs + rim + lower ear columns, drafted downward: built upward, then mirrored
-    ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=2) for l in rib_lines()]
-    ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
+    ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=1) for l in rib_lines()]   # round joins: no mitre spikes
     ribs += [Point(ex, ey).buffer(EAR_BOSS / 2, 64) for ex, ey in ears]
     ribs.append(blocks)
     # screw bosses carried on down to the rib tips, for thread engagement in the thinner base
     ribs += [Point(h).buffer(PT30P[1] / 2, 48) for h in L.HOLES] + [Point(h).buffer(PT30[1] / 2, 48) for h in LUGS]
-    grid = unary_union(ribs).intersection(outline.buffer(-0.3))
+    grid = unary_union(ribs).intersection(inner)
     # R1.2 in plan wherever a rib meets a rib, the rim or an ear column (Shawn 2026-12-27)
-    grid = grid.buffer(RIB_R, 32).buffer(-RIB_R, 32).intersection(outline.buffer(-0.3))
+    grid = unary_union([grid, outline.difference(inner.buffer(-1.0))]).buffer(RIB_R, 32).buffer(-RIB_R, 32).intersection(inner)
     under = poly_solid(grid, 0, RIB_D)
     under = under.mirror("XY").translate((0, 0, z_under))
     body = body.union(under)
