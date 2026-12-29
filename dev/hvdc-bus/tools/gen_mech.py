@@ -94,9 +94,6 @@ FLOOR_T = 2.0
 RIB_D = 8.0 - 1.6 - STANDOFF - 2.0   # under-floor rib depth: LIM_L - BOARD_T - STANDOFF - FLOOR_T (1.5)
 RIB_W = 1.5                # under-floor rib width (nominal)
 RIB_R = 1.2                # fillet at rib/rib and rib/wall junctions (plan) and rib roots
-EAR_FILLET = 25.0          # fillet where an ear lobe meets the base outline (Shawn 2026-12-27)
-BASE_M = 11.0              # base outline past the board edge
-BASE_R = 4.0               # base corner radius
 PT30P = (2.4, 6.4)         # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (2 mm wall)
 PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
@@ -444,25 +441,19 @@ def build_limiters():
 
 
 def base_outline():
-    outline = box(-BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M)
-    outline = outline.buffer(-BASE_R, join_style=2).buffer(BASE_R, 32)
-    lobes = [Point(ex, ey).buffer(EAR_BOSS / 2 + 1.5, 64) for ex, ey in ears_xy()]
-    # closing with R25 fills every concave corner (where a lobe meets an edge) with an R25
-    # fillet. The simplify drops near-collinear vertices that otherwise make GEOS's offset
-    # cut a false chord across a whole edge.
-    u = unary_union([outline] + lobes).simplify(0.02)
-    out = u.buffer(EAR_FILLET, 64).buffer(-EAR_FILLET, 64)
-    x0, y0, x1, y1 = outline.bounds                  # the edges between the fillets stay put
-    for p in ((x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2), ((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)):
-        assert out.exterior.distance(Point(p)) < 0.01, f"base outline moved at {p}"
-    return out
+    """straight-sided rounded rectangle through the ears, each corner radiused concentric with
+    its M5 ear (Shawn 2026-12-28: no lobes jutting out of the profile)"""
+    r = EAR_BOSS / 2 + 1.5
+    ex = [e[0] for e in ears_xy()]
+    ey = [e[1] for e in ears_xy()]
+    return box(min(ex), min(ey), max(ex), max(ey)).buffer(r, 64)
 
 
 def rib_lines():
     """under-floor rib centre lines (board coordinates). Laid on the load paths from the
     board's mass (centre screw, corner screws) to the M5 bolts, plus the edge midpoints,
     so the first bending and twisting modes see deep ribs rather than bare floor."""
-    x0, y0, x1, y1 = -BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M
+    x0, y0, x1, y1 = base_outline().bounds
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
     c = L.HOLES[4]                                   # centre screw
     mids = [(xm, y0), (x1, ym), (xm, y1), (x0, ym)]
