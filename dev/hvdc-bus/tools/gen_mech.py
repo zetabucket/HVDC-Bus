@@ -108,7 +108,7 @@ CLEAR30 = 3.4              # M3 clearance through a lug
 # from the corners.
 LUGS = [(L.CH_X[0] + 16.7, -SCREW_OFF), (L.CH_X[2] + 16.7, -SCREW_OFF),
         (40.0, L.BOARD_H + SCREW_OFF), (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF),
-        (-SCREW_OFF, L.IN_NEG_Y), (-SCREW_OFF, L.IN_POS_Y),
+        (-SCREW_OFF, 30.0), (-SCREW_OFF, L.BOARD_H - 30.0),      # mirror the right side (Shawn 2026-12-29)
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
 # enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
 # CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
