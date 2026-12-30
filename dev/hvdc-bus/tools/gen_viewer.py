@@ -20,7 +20,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEV = os.path.normpath(os.path.join(HERE, ".."))
 PCB = os.path.join(DEV, "kicad", "hvdc_bus.kicad_pcb")
 OUT = os.path.join(DEV, "docs", "hvdc_bus_3d.html")
-S = 8  # px per mm
+S_OUT = 12  # px per mm in the texture
+SS = 4      # drawn at SS x and filtered down: smooth (anti-aliased) copper and pad edges
+S = S_OUT * SS
 
 MASK = (24, 92, 52)
 MASK_CU = (40, 128, 70)
@@ -43,6 +45,24 @@ def poly_px(shape, layer_flip=False):
     return out
 
 
+def poly_mask(W, H, shape, flip):
+    """L-mode mask of a SHAPE_POLY_SET, holes cut out (drawn at S px/mm)"""
+    m = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(m)
+    def px(chain):
+        return [((L.BOARD_W - pcbnew.ToMM(p.x)) * S if flip else pcbnew.ToMM(p.x) * S, pcbnew.ToMM(p.y) * S)
+                for p in (chain.CPoint(k) for k in range(chain.PointCount()))]
+    for i in range(shape.OutlineCount()):
+        o = px(shape.Outline(i))
+        if len(o) > 2:
+            d.polygon(o, fill=255)
+        for h in range(shape.HoleCount(i)):
+            hp = px(shape.Hole(i, h))
+            if len(hp) > 2:
+                d.polygon(hp, fill=0)
+    return m
+
+
 def face(b, cu, silk, flip):
     W, H = int(L.BOARD_W * S), int(L.BOARD_H * S)
     img = Image.new("RGB", (W, H), MASK)
@@ -50,8 +70,7 @@ def face(b, cu, silk, flip):
     for z in b.Zones():
         if z.GetIsRuleArea() or not z.IsOnLayer(cu):
             continue
-        for pts in poly_px(z.GetFilledPolysList(cu), flip):
-            d.polygon(pts, fill=MASK_CU)
+        img.paste(Image.new("RGB", (W, H), MASK_CU), (0, 0), poly_mask(W, H, z.GetFilledPolysList(cu), flip))
     for fp in b.GetFootprints():
         for p in fp.Pads():
             if not p.IsOnLayer(cu) and p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH:
@@ -71,18 +90,14 @@ def face(b, cu, silk, flip):
                 if abs(p.GetOrientationDegrees()) % 180 == 90:
                     rx, ry = ry, rx
                 d.ellipse([cx * S - rx, cy * S - ry, cx * S + rx, cy * S + ry], fill=HOLE)
-    # silk: kicad-cli SVG of the silk layer, rendered to a mask and painted on
-    svg, png = f"/tmp/_silk_{silk}.svg", f"/tmp/_silk_{silk}.png"
-    lname = "F.SilkS" if silk == pcbnew.F_SilkS else "B.SilkS"
-    subprocess.run(["kicad-cli", "pcb", "export", "svg", "--page-size-mode", "2", "--exclude-drawing-sheet",
-                    "--black-and-white", "-l", lname, "-o", svg, PCB], check=True, capture_output=True)
-    subprocess.run(["node", os.path.join(HERE, "svg_mask.js"), svg, png, str(L.BOARD_W), str(L.BOARD_H)], check=True)
-    m = Image.open(png).convert("L").resize((W, H))
-    if flip:
-        m = m.transpose(Image.FLIP_LEFT_RIGHT)
-    img.paste(Image.new("RGB", (W, H), SILK), (0, 0), m.point(lambda v: 255 if v < 128 else 0))
+    # silk straight from the board in board coordinates (the old kicad-cli SVG route sat
+    # 1.5 mm off in x once the board was narrowed)
+    sk = pcbnew.SHAPE_POLY_SET()
+    b.ConvertBrdLayerToPolygonalContours(silk, sk)
+    img.paste(Image.new("RGB", (W, H), SILK), (0, 0), poly_mask(W, H, sk, flip))
     buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=88)
+    img = img.resize((int(L.BOARD_W * S_OUT), int(L.BOARD_H * S_OUT)), Image.LANCZOS)
+    img.save(buf, "JPEG", quality=92)
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
