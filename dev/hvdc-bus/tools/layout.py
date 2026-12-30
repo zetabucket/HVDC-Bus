@@ -180,6 +180,7 @@ IN_ROT = 90
 IN_NEG_Y = (NEG_BAND_Y0 + NEG_BAND_Y1) / 2   # J2 in the middle of the HV- band
 IN_POS_Y = BUS_TOP + 8.5                     # J1 near the top of the HV+ pour
 BUS_X1 = FUSE_X[-1] + M4_LEG_DX / 2 + M4_PAD[0] / 2 + 0.25   # HV+ pour ends at D's bus pads
+BUS_X0 = IN_POS_X - 4.5 - 1.0          # HV+ pour starts 1 mm left of J1's pads (Shawn 2026-12-30: no dead copper)
 NEG_X1 = CH_X[-1] + NEG_TOOTH[1]     # HV- band ends at channel D's tooth
 BOARD_NAME = "HVBussy"
 BOARD_REV = "SAMPLE A"
