@@ -145,6 +145,13 @@ EAR_WALL = 2.5             # wall round the limiter hole (thinned per Shawn 2026
                            # touch over the 2 mm nominal for the knurl's press-fit hoop stress)
 EAR_BOSS = LIM_HOLE + 2 * EAR_WALL   # ear boss OD round the limiter (13.7)
 EAR_OFF = 9.0              # ear centre past the board corner, in x and y (clear of the divider skirt)
+if SNAP:
+    # no screws outside the board (Shawn 2026-12-29: bring the base, flange and mounting holes in):
+    # the base's outer wall merges with the pocket wall (0.5 gap + 2 + 2), and the ears come in
+    # until a 13 mm socket on the M5 washer just clears the divider skirt's corner
+    BASE_M = PCB_GAP + 2 * FLOOR_T                       # 4.5
+    EAR_OFF = 5.5
+    EAR_NOTCH_R = 7.0
 
 
 def by(y):
@@ -326,8 +333,8 @@ def pad_rects():
 def snaps():
     """snap stations on the base outline's straight edges: (point on the edge, outward unit normal), board coords"""
     x0, y0, x1, y1 = -BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M
-    xs = [L.BOARD_W / 2 - 35.0, L.BOARD_W / 2, L.BOARD_W / 2 + 35.0]
-    ys = [L.BOARD_H / 2 - 16.5, L.BOARD_H / 2 + 16.5]
+    xs = [L.BOARD_W / 2 - 47.0, L.BOARD_W / 2, L.BOARD_W / 2 + 47.0]   # spread out (Shawn 2026-12-29), clear of the ear fillets
+    ys = [L.BOARD_H / 2 - 25.0, L.BOARD_H / 2 + 25.0]
     return ([((x, y0), (0, -1)) for x in xs] + [((x, y1), (0, 1)) for x in xs]
             + [((x0, y), (-1, 0)) for y in ys] + [((x1, y), (1, 0)) for y in ys])
 
@@ -394,7 +401,10 @@ def build_divider():
     # bolt head, washer and a socket
     fl = base_outline().difference(board_shape(PCB_GAP + T / 2))
     fl = fl.difference(unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears_xy()]))
-    fl = fl.buffer(-1.5, 64).buffer(1.5, 64)       # round the tips where a notch meets the R25 fillet
+    ro = 1.0 if SNAP else 1.5                       # (snap draft: the flange is only 3 mm wide)
+    fl = fl.buffer(-ro, 64).buffer(ro, 64)         # round the tips where a notch meets the R25 fillet
+    # drop slivers cut off outside the ear notches (pieces that don't reach the skirt)
+    fl = unary_union([g for g in getattr(fl, "geoms", [fl]) if g.intersects(board_shape(PCB_GAP + T))])
     body = body.union(poly_solid(fl, 0, FLANGE_T))     # on the base deck, level with the board top
     # screw lugs: plate from the skirt out to each base boss
     for lx, ly in LUGS:
@@ -591,6 +601,10 @@ def build_base():
             w = w.rotate((0, 0, 0), (0, 0, 1), math.degrees(math.atan2(-ny, nx))).translate((px, by(py), 0))
             prism = poly_solid(_snap_rect((px, py), (nx, ny), -SN_CW / 2, SN_CW / 2, -0.6, SN_CP + 0.2), SN_ZL, SN_ZT - SN_ZL)
             body = body.union(w.intersect(prism))
+            # the wall strip between the catch and the deck edge was hidden from both mould
+            # halves (an undercut): open it from above so the top half sees the catch's ramp
+            body = body.cut(poly_solid(_snap_rect((px, py), (nx, ny), -SN_CW / 2, SN_CW / 2, -0.8, SN_CP + 1.0),
+                                       SN_ZT, 0.5 - SN_ZT))
     # pilots (blind, 0.6 floor left), 1 deg taper with the nominal pilot at mid depth
     # (EJOT allows up to 1 deg on a cored pilot), opening upward
     for (hx, hy), d, top in ([((x, y), PT30P[0], Z_PCB_BOT) for x, y in L.HOLES]
