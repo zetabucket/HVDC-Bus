@@ -41,6 +41,15 @@ import layout as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MECH = os.path.join(HERE, "..", "mech")
+# HVDC_SNAP=1 builds the snap-fit draft (Shawn 2026-12-29): no divider-to-base screws; an
+# array of clamshell snaps round the outline (IVT-S style: a U-frame latch with a window
+# hanging from the divider flange, over a ramped catch on the base's outer wall). Output
+# to mech/snap/, kicad models HVDCBus_*_snap.step, docs/hvdc_bus_snap_*.png and
+# docs/hvdc_bus_snap_3d.html; the screwed design's files are untouched.
+SNAP = os.environ.get("HVDC_SNAP") == "1"
+SFX = "_snap" if SNAP else ""
+if SNAP:
+    MECH = os.path.join(MECH, "snap")
 
 T = 2.0                    # nominal wall thickness (at mid height)
 DRAFT = 3.0                # deg, every moulded side wall (Shawn 2026-12-26)
@@ -100,6 +109,13 @@ BASE_R = 4.0               # base corner radius
 PT30P = (2.4, 6.4)         # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (2 mm wall)
 PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
+# snap fits (snap draft only). n = outward from the base outline's straight edge, u along it
+SN_TW, SN_TT = 12.0, 1.6       # latch frame width, leg/bar thickness (nominal, drafted)
+SN_G = 0.35                    # latch inner face to the base outline (mid height; 0.16 at the root after draft)
+SN_WW = 7.0                    # window width (open to the top: moulds from top and bottom)
+SN_ZB, SN_ZW = -7.3, -4.9      # latch frame bottom, window bottom edge (0.2 under the latch face)
+SN_CW, SN_CP = 5.6, 1.1        # catch width, protrusion past the outline (~0.7 engagement)
+SN_ZL, SN_ZR, SN_ZT = -4.7, -4.1, -2.3   # catch latch face, ramp foot, ramp top
 LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
 # divider-to-base screws: two per edge, eight in all (Shawn 2026-12-28). Top: on the walls
@@ -108,8 +124,10 @@ CLEAR30 = 3.4              # M3 clearance through a lug
 # from the corners.
 LUGS = [(L.CH_X[0] + 16.7, -SCREW_OFF), (L.CH_X[2] + 16.7, -SCREW_OFF),
         (40.0, L.BOARD_H + SCREW_OFF), (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF),
-        (-SCREW_OFF, L.IN_NEG_Y), (-SCREW_OFF, L.IN_POS_Y),
+        (-SCREW_OFF, 30.0), (-SCREW_OFF, L.BOARD_H - 30.0),      # mirror the right side (Shawn 2026-12-29)
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
+if SNAP:
+    LUGS = []           # no divider screws: the snaps hold it
 # enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
 # CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
 # rated to class 10.9 bolts). SPIROL CL600 metric table (catalogue p.14, checked
@@ -127,6 +145,13 @@ EAR_WALL = 2.5             # wall round the limiter hole (thinned per Shawn 2026
                            # touch over the 2 mm nominal for the knurl's press-fit hoop stress)
 EAR_BOSS = LIM_HOLE + 2 * EAR_WALL   # ear boss OD round the limiter (13.7)
 EAR_OFF = 9.0              # ear centre past the board corner, in x and y (clear of the divider skirt)
+if SNAP:
+    # no screws outside the board (Shawn 2026-12-29: bring the base, flange and mounting holes in):
+    # the base's outer wall merges with the pocket wall (0.5 gap + 2 + 2), and the ears come in
+    # until a 13 mm socket on the M5 washer just clears the divider skirt's corner
+    BASE_M = PCB_GAP + 2 * FLOOR_T                       # 4.5
+    EAR_OFF = 5.5
+    EAR_NOTCH_R = 7.0
 
 
 def by(y):
@@ -305,6 +330,21 @@ def pad_rects():
     return out
 
 
+def snaps():
+    """snap stations on the base outline's straight edges: (point on the edge, outward unit normal), board coords"""
+    x0, y0, x1, y1 = -BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M
+    xs = [L.BOARD_W / 2 - 47.0, L.BOARD_W / 2, L.BOARD_W / 2 + 47.0]   # spread out (Shawn 2026-12-29), clear of the ear fillets
+    ys = [L.BOARD_H / 2 - 25.0, L.BOARD_H / 2 + 25.0]
+    return ([((x, y0), (0, -1)) for x in xs] + [((x, y1), (0, 1)) for x in xs]
+            + [((x0, y), (-1, 0)) for y in ys] + [((x1, y), (1, 0)) for y in ys])
+
+
+def _snap_rect(p, nrm, u0, u1, n0, n1):
+    (px, py), (nx, ny) = p, nrm
+    ux, uy = -ny, nx
+    return Polygon([(px + ux * u + nx * n, py + uy * u + ny * n) for u, n in ((u0, n0), (u1, n0), (u1, n1), (u0, n1))])
+
+
 def build_divider():
     fin, pieces, rail, rib, web = divider_plan()
     body = poly_solid(rail, 0, RAIL_H)
@@ -361,7 +401,10 @@ def build_divider():
     # bolt head, washer and a socket
     fl = base_outline().difference(board_shape(PCB_GAP + T / 2))
     fl = fl.difference(unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears_xy()]))
-    fl = fl.buffer(-1.5, 64).buffer(1.5, 64)       # round the tips where a notch meets the R25 fillet
+    ro = 1.0 if SNAP else 1.5                       # (snap draft: the flange is only 3 mm wide)
+    fl = fl.buffer(-ro, 64).buffer(ro, 64)         # round the tips where a notch meets the R25 fillet
+    # drop slivers cut off outside the ear notches (pieces that don't reach the skirt)
+    fl = unary_union([g for g in getattr(fl, "geoms", [fl]) if g.intersects(board_shape(PCB_GAP + T))])
     body = body.union(poly_solid(fl, 0, FLANGE_T))     # on the base deck, level with the board top
     # screw lugs: plate from the skirt out to each base boss
     for lx, ly in LUGS:
@@ -370,9 +413,21 @@ def build_divider():
             pl = box(lx - 4.0, ly - 3.5, lx + 4.0, -PCB_GAP - T / 2) if ly < 0 else box(lx - 4.0, L.BOARD_H + PCB_GAP + T / 2, lx + 4.0, ly + 3.5)
         else:
             pl = box(lx - 3.5, ly - 4.0, -PCB_GAP - T / 2, ly + 4.0) if lx < 0 else box(L.BOARD_W + PCB_GAP + T / 2, ly - 4.0, lx + 3.5, ly + 4.0)
-        body = body.union(poly_solid(pl, 0, LUG_T))
+        body = body.union(poly_solid(pl, 0, FLANGE_T))   # flush with the flange (no raised pads)
         body = body.cut(cq.Workplane("XY").circle(CLEAR30 / 2).extrude(LUG_T + 1, taper=-PILOT_DRAFT)
                         .translate((lx, by(ly), -0.5)))       # 3.4 min at the bottom, 1 deg draft
+    if SNAP:
+        # U-frame latches: two legs and a bottom bar hanging outside the base wall, joined to
+        # the flange by a bridge; the window is open to the top through the flange (no side action)
+        for p, nrm in snaps():
+            body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, -1.0, SN_G + SN_TT), 0, FLANGE_T))
+            # parting line at the flange's underside (z = 0, Shawn 2026-12-29): the frame below it
+            # comes out of the lower half, so it tapers DOWNWARD (thinner toward the tip); the
+            # window is cored from the upper half through the flange slot, so it widens upward
+            body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, SN_G, SN_G + SN_TT), 0, -SN_ZB).mirror("XY"))
+            hw = FLANGE_T + 1 - SN_ZW
+            body = body.cut(poly_solid(_snap_rect(p, nrm, -SN_WW / 2, SN_WW / 2, -0.6, SN_G + SN_TT + 1.0), 0, hw)
+                            .mirror("XY").translate((0, 0, FLANGE_T + 1)))
     return body
 
 
@@ -490,15 +545,19 @@ def build_base():
     # plane (z = 0). Pocket floor as before (4 mm under the board), a FLOOR_T pocket wall up
     # to the deck, a FLOOR_T deck, open underneath (ribbed) so every wall stays FLOOR_T.
     pocket = board_shape(PCB_GAP)
-    notches = unary_union([Point(e).buffer(EAR_NOTCH_R, 64) for e in ears])
-    deck = outline.difference(pocket).difference(notches)
+    # outer wall (Shawn 2026-12-28, no aberrations on the profile): one FLOOR_T band, rib tips
+    # to deck top, a single draft face that is the outline at the top and closes in downward
+    # (parting line at the deck edge). Everything else stays INSET of the outline so it never
+    # breaks through the outer face as steps or slivers.
+    inner = outline.buffer(-1.0)
+    mid = outline.buffer(-(-z_tip) / 2 * TAN)
+    rim = mid.difference(mid.buffer(-FLOOR_T))
+    deck = inner.difference(pocket)
     body = poly_solid(pocket.buffer(FLOOR_T, join_style=2), z_under, FLOOR_T)     # pocket floor
     body = body.union(poly_solid(board_ring(PCB_GAP, PCB_GAP + FLOOR_T), z_under, -z_under))   # pocket wall
     body = body.union(poly_solid(deck, -FLOOR_T, FLOOR_T))                          # deck
-    nw = unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64) for e in ears]).difference(notches).intersection(outline)
-    body = body.union(poly_solid(nw, z_under, -z_under))                            # notch walls round the ears
-    ear_floor = outline.intersection(notches)
-    body = body.union(poly_solid(ear_floor, z_under, FLOOR_T))                      # ear floor
+    body = body.union(poly_solid(rim, 0, -z_tip).mirror("XY"))                      # outer wall
+    # (no notch walls or notch floor: the ear blocks below fill the old moat round each ear)
     # no lip round the board (removed per Shawn 2026-12-27): the divider skirt is located by its eight screws
     # PCB screw bosses (5) and divider screw bosses (8)
     for hx, hy in L.HOLES:
@@ -517,20 +576,19 @@ def build_base():
     corners = [(0, 0), (L.BOARD_W, 0), (0, L.BOARD_H), (L.BOARD_W, L.BOARD_H)]
     blocks = unary_union([unary_union([Point(e).buffer(EAR_NOTCH_R + FLOOR_T, 64), Point(c)]).convex_hull
                           for e, c in zip(ears, sorted(corners, key=lambda c: (c[1] > 0, c[0] > 0)))]
-                         ).intersection(outline.buffer(-0.3))
+                         ).intersection(inner)
     for e, c in zip(ears, sorted(corners, key=lambda c: (c[1] > 0, c[0] > 0))):
         assert math.dist(e, c) < 20, (e, c)
     body = body.union(poly_solid(blocks.difference(pocket.buffer(FLOOR_T, join_style=2)), z_under, -z_under))
     # under-floor ribs + rim + lower ear columns, drafted downward: built upward, then mirrored
-    ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=2) for l in rib_lines()]
-    ribs.append(outline.exterior.buffer(RIB_W / 2 + 0.5).intersection(outline))
+    ribs = [LineString(l).buffer(RIB_W / 2, cap_style=2, join_style=1) for l in rib_lines()]   # round joins: no mitre spikes
     ribs += [Point(ex, ey).buffer(EAR_BOSS / 2, 64) for ex, ey in ears]
     ribs.append(blocks)
     # screw bosses carried on down to the rib tips, for thread engagement in the thinner base
     ribs += [Point(h).buffer(PT30P[1] / 2, 48) for h in L.HOLES] + [Point(h).buffer(PT30[1] / 2, 48) for h in LUGS]
-    grid = unary_union(ribs).intersection(outline.buffer(-0.3))
+    grid = unary_union(ribs).intersection(inner)
     # R1.2 in plan wherever a rib meets a rib, the rim or an ear column (Shawn 2026-12-27)
-    grid = grid.buffer(RIB_R, 32).buffer(-RIB_R, 32).intersection(outline.buffer(-0.3))
+    grid = unary_union([grid, outline.difference(inner.buffer(-1.0))]).buffer(RIB_R, 32).buffer(-RIB_R, 32).intersection(inner)
     under = poly_solid(grid, 0, RIB_D)
     under = under.mirror("XY").translate((0, 0, z_under))
     body = body.union(under)
@@ -539,6 +597,19 @@ def build_base():
     if not dg.is_empty:
         h = -FLOOR_T - z_tip
         body = body.union(poly_solid(dg, 0, h).mirror("XY").translate((0, 0, -FLOOR_T)))
+    if SNAP:
+        # ramped catches on the outer wall: lead-in on top, flat latch face underneath, both
+        # open to the mould (top half above, bottom half below): no side action
+        prof = [(-0.6, SN_ZL), (SN_CP, SN_ZL), (SN_CP - 0.04, SN_ZR), (0.0, SN_ZT), (-0.6, SN_ZT)]
+        for (px, py), (nx, ny) in snaps():
+            w = cq.Workplane("XZ").polyline(prof).close().extrude(SN_CW, both=True)
+            w = w.rotate((0, 0, 0), (0, 0, 1), math.degrees(math.atan2(-ny, nx))).translate((px, by(py), 0))
+            prism = poly_solid(_snap_rect((px, py), (nx, ny), -SN_CW / 2, SN_CW / 2, -0.6, SN_CP + 0.2), SN_ZL, SN_ZT - SN_ZL)
+            body = body.union(w.intersect(prism))
+            # the wall strip between the catch and the deck edge was hidden from both mould
+            # halves (an undercut): open it from above so the top half sees the catch's ramp
+            body = body.cut(poly_solid(_snap_rect((px, py), (nx, ny), -SN_CW / 2, SN_CW / 2, -0.8, SN_CP + 1.0),
+                                       SN_ZT, 0.5 - SN_ZT))
     # pilots (blind, 0.6 floor left), 1 deg taper with the nominal pilot at mid depth
     # (EJOT allows up to 1 deg on a cored pilot), opening upward
     for (hx, hy), d, top in ([((x, y), PT30P[0], Z_PCB_BOT) for x, y in L.HOLES]
@@ -600,7 +671,7 @@ def save(body, name, color):
     cq.exporters.export(body, stem + ".step")
     cq.exporters.export(body, stem + ".stl", tolerance=0.02, angularTolerance=0.1)
     kdir = os.path.join(HERE, "..", "kicad", "HVDCBus.3dshapes")
-    cq.Assembly().add(body, name=name, color=cq.Color(*color)).save(os.path.join(kdir, f"HVDCBus_{name}.step"))
+    cq.Assembly().add(body, name=name, color=cq.Color(*color)).save(os.path.join(kdir, f"HVDCBus_{name}{SFX}.step"))
     v = body.val().Volume()
     bb = body.val().BoundingBox()
     print(f"{name} -> {stem}.step/.stl  {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} mm, "
@@ -635,7 +706,7 @@ def render():
     fp.SetPosition(pcbnew.VECTOR2I(0, 0))
     for n in ("divider", "base", "limiters"):
         m = pcbnew.FP_3DMODEL()
-        m.m_Filename = f"${{KIPRJMOD}}/HVDCBus.3dshapes/HVDCBus_{n}.step"
+        m.m_Filename = f"${{KIPRJMOD}}/HVDCBus.3dshapes/HVDCBus_{n}{SFX}.step"
         fp.Models().push_back(m)
     b.Add(fp)
     pcbnew.SaveBoard(os.path.join(tmp, "mech.kicad_pcb"), b)
@@ -645,7 +716,7 @@ def render():
                         "pcb", "render", "--quality", "high"] + (["--perspective"] if name != "top" else [])
                        + ["--rotate", rot, "--zoom", "0.85", "-w", "1600", "-h", "1100", "--background", "opaque",
                           "-o", f"/w/{name}.png", "mech.kicad_pcb"], check=True, capture_output=True)
-        shutil.copy(os.path.join(tmp, f"{name}.png"), os.path.join(docs, f"hvdc_bus_mech_{name}.png"))
+        shutil.copy(os.path.join(tmp, f"{name}.png"), os.path.join(docs, f"hvdc_bus_{'snap' if SNAP else 'mech'}_{name}.png"))
     print("mech renders ->", docs)
 
 
