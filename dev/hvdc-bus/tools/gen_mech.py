@@ -111,10 +111,10 @@ PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
 # snap fits (snap draft only). n = outward from the base outline's straight edge, u along it
 SN_TW, SN_TT = 12.0, 1.6       # latch frame width, leg/bar thickness (nominal, drafted)
-SN_G = 0.15                    # latch inner face to the base outline at the deck
+SN_G = 0.35                    # latch inner face to the base outline (mid height; 0.16 at the root after draft)
 SN_WW = 7.0                    # window width (open to the top: moulds from top and bottom)
 SN_ZB, SN_ZW = -7.3, -4.9      # latch frame bottom, window bottom edge (0.2 under the latch face)
-SN_CW, SN_CP = 5.6, 0.9        # catch width, protrusion past the outline (0.75 engagement)
+SN_CW, SN_CP = 5.6, 1.1        # catch width, protrusion past the outline (~0.7 engagement)
 SN_ZL, SN_ZR, SN_ZT = -4.7, -4.1, -2.3   # catch latch face, ramp foot, ramp top
 LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
@@ -421,8 +421,13 @@ def build_divider():
         # the flange by a bridge; the window is open to the top through the flange (no side action)
         for p, nrm in snaps():
             body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, -1.0, SN_G + SN_TT), 0, FLANGE_T))
-            body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, SN_G, SN_G + SN_TT), SN_ZB, FLANGE_T - SN_ZB))
-            body = body.cut(poly_solid(_snap_rect(p, nrm, -SN_WW / 2, SN_WW / 2, -0.6, SN_G + SN_TT + 1.0), SN_ZW, FLANGE_T + 1 - SN_ZW))
+            # parting line at the flange's underside (z = 0, Shawn 2026-12-29): the frame below it
+            # comes out of the lower half, so it tapers DOWNWARD (thinner toward the tip); the
+            # window is cored from the upper half through the flange slot, so it widens upward
+            body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, SN_G, SN_G + SN_TT), 0, -SN_ZB).mirror("XY"))
+            hw = FLANGE_T + 1 - SN_ZW
+            body = body.cut(poly_solid(_snap_rect(p, nrm, -SN_WW / 2, SN_WW / 2, -0.6, SN_G + SN_TT + 1.0), 0, hw)
+                            .mirror("XY").translate((0, 0, FLANGE_T + 1)))
     return body
 
 
