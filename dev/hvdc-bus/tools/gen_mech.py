@@ -41,6 +41,15 @@ import layout as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MECH = os.path.join(HERE, "..", "mech")
+# HVDC_SNAP=1 builds the snap-fit draft (Shawn 2026-12-29): no divider-to-base screws; an
+# array of clamshell snaps round the outline (IVT-S style: a U-frame latch with a window
+# hanging from the divider flange, over a ramped catch on the base's outer wall). Output
+# to mech/snap/, kicad models HVDCBus_*_snap.step, docs/hvdc_bus_snap_*.png and
+# docs/hvdc_bus_snap_3d.html; the screwed design's files are untouched.
+SNAP = os.environ.get("HVDC_SNAP") == "1"
+SFX = "_snap" if SNAP else ""
+if SNAP:
+    MECH = os.path.join(MECH, "snap")
 
 T = 2.0                    # nominal wall thickness (at mid height)
 DRAFT = 3.0                # deg, every moulded side wall (Shawn 2026-12-26)
@@ -100,6 +109,13 @@ BASE_R = 4.0               # base corner radius
 PT30P = (2.4, 6.4)         # PCB screw boss (M3 class, EJOT PT K30): pilot (0.8 d, PC) and OD (2 mm wall)
 PT30 = (2.4, 6.0)          # divider screw boss: pilot and OD (2 d)
 SCREW_OFF = 7.5            # divider screw centre past the board edge
+# snap fits (snap draft only). n = outward from the base outline's straight edge, u along it
+SN_TW, SN_TT = 12.0, 1.6       # latch frame width, leg/bar thickness (nominal, drafted)
+SN_G = 0.15                    # latch inner face to the base outline at the deck
+SN_WW = 7.0                    # window width (open to the top: moulds from top and bottom)
+SN_ZB, SN_ZW = -7.3, -4.9      # latch frame bottom, window bottom edge (0.2 under the latch face)
+SN_CW, SN_CP = 5.6, 0.9        # catch width, protrusion past the outline (0.75 engagement)
+SN_ZL, SN_ZR, SN_ZT = -4.7, -4.1, -2.3   # catch latch face, ramp foot, ramp top
 LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
 # divider-to-base screws: two per edge, eight in all (Shawn 2026-12-28). Top: on the walls
@@ -110,6 +126,8 @@ LUGS = [(L.CH_X[0] + 16.7, -SCREW_OFF), (L.CH_X[2] + 16.7, -SCREW_OFF),
         (40.0, L.BOARD_H + SCREW_OFF), (L.BOARD_W - 40.0, L.BOARD_H + SCREW_OFF),
         (-SCREW_OFF, 30.0), (-SCREW_OFF, L.BOARD_H - 30.0),      # mirror the right side (Shawn 2026-12-29)
         (L.BOARD_W + SCREW_OFF, 30.0), (L.BOARD_W + SCREW_OFF, L.BOARD_H - 30.0)]
+if SNAP:
+    LUGS = []           # no divider screws: the snaps hold it
 # enclosure mounting (Shawn 2026-12-27): four corner ears for M5 bolts, each with a SPIROL
 # CL600 knurled aluminium press-in compression limiter, CMPL 5 X 8 AK CL600 (2024 Al,
 # rated to class 10.9 bolts). SPIROL CL600 metric table (catalogue p.14, checked
@@ -305,6 +323,21 @@ def pad_rects():
     return out
 
 
+def snaps():
+    """snap stations on the base outline's straight edges: (point on the edge, outward unit normal), board coords"""
+    x0, y0, x1, y1 = -BASE_M, -BASE_M, L.BOARD_W + BASE_M, L.BOARD_H + BASE_M
+    xs = [L.BOARD_W / 2 - 35.0, L.BOARD_W / 2, L.BOARD_W / 2 + 35.0]
+    ys = [L.BOARD_H / 2 - 16.5, L.BOARD_H / 2 + 16.5]
+    return ([((x, y0), (0, -1)) for x in xs] + [((x, y1), (0, 1)) for x in xs]
+            + [((x0, y), (-1, 0)) for y in ys] + [((x1, y), (1, 0)) for y in ys])
+
+
+def _snap_rect(p, nrm, u0, u1, n0, n1):
+    (px, py), (nx, ny) = p, nrm
+    ux, uy = -ny, nx
+    return Polygon([(px + ux * u + nx * n, py + uy * u + ny * n) for u, n in ((u0, n0), (u1, n0), (u1, n1), (u0, n1))])
+
+
 def build_divider():
     fin, pieces, rail, rib, web = divider_plan()
     body = poly_solid(rail, 0, RAIL_H)
@@ -373,6 +406,13 @@ def build_divider():
         body = body.union(poly_solid(pl, 0, FLANGE_T))   # flush with the flange (no raised pads)
         body = body.cut(cq.Workplane("XY").circle(CLEAR30 / 2).extrude(LUG_T + 1, taper=-PILOT_DRAFT)
                         .translate((lx, by(ly), -0.5)))       # 3.4 min at the bottom, 1 deg draft
+    if SNAP:
+        # U-frame latches: two legs and a bottom bar hanging outside the base wall, joined to
+        # the flange by a bridge; the window is open to the top through the flange (no side action)
+        for p, nrm in snaps():
+            body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, -1.0, SN_G + SN_TT), 0, FLANGE_T))
+            body = body.union(poly_solid(_snap_rect(p, nrm, -SN_TW / 2, SN_TW / 2, SN_G, SN_G + SN_TT), SN_ZB, FLANGE_T - SN_ZB))
+            body = body.cut(poly_solid(_snap_rect(p, nrm, -SN_WW / 2, SN_WW / 2, -0.6, SN_G + SN_TT + 1.0), SN_ZW, FLANGE_T + 1 - SN_ZW))
     return body
 
 
@@ -542,6 +582,15 @@ def build_base():
     if not dg.is_empty:
         h = -FLOOR_T - z_tip
         body = body.union(poly_solid(dg, 0, h).mirror("XY").translate((0, 0, -FLOOR_T)))
+    if SNAP:
+        # ramped catches on the outer wall: lead-in on top, flat latch face underneath, both
+        # open to the mould (top half above, bottom half below): no side action
+        prof = [(-0.6, SN_ZL), (SN_CP, SN_ZL), (SN_CP - 0.04, SN_ZR), (0.0, SN_ZT), (-0.6, SN_ZT)]
+        for (px, py), (nx, ny) in snaps():
+            w = cq.Workplane("XZ").polyline(prof).close().extrude(SN_CW, both=True)
+            w = w.rotate((0, 0, 0), (0, 0, 1), math.degrees(math.atan2(-ny, nx))).translate((px, by(py), 0))
+            prism = poly_solid(_snap_rect((px, py), (nx, ny), -SN_CW / 2, SN_CW / 2, -0.6, SN_CP + 0.2), SN_ZL, SN_ZT - SN_ZL)
+            body = body.union(w.intersect(prism))
     # pilots (blind, 0.6 floor left), 1 deg taper with the nominal pilot at mid depth
     # (EJOT allows up to 1 deg on a cored pilot), opening upward
     for (hx, hy), d, top in ([((x, y), PT30P[0], Z_PCB_BOT) for x, y in L.HOLES]
@@ -603,7 +652,7 @@ def save(body, name, color):
     cq.exporters.export(body, stem + ".step")
     cq.exporters.export(body, stem + ".stl", tolerance=0.02, angularTolerance=0.1)
     kdir = os.path.join(HERE, "..", "kicad", "HVDCBus.3dshapes")
-    cq.Assembly().add(body, name=name, color=cq.Color(*color)).save(os.path.join(kdir, f"HVDCBus_{name}.step"))
+    cq.Assembly().add(body, name=name, color=cq.Color(*color)).save(os.path.join(kdir, f"HVDCBus_{name}{SFX}.step"))
     v = body.val().Volume()
     bb = body.val().BoundingBox()
     print(f"{name} -> {stem}.step/.stl  {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} mm, "
@@ -638,7 +687,7 @@ def render():
     fp.SetPosition(pcbnew.VECTOR2I(0, 0))
     for n in ("divider", "base", "limiters"):
         m = pcbnew.FP_3DMODEL()
-        m.m_Filename = f"${{KIPRJMOD}}/HVDCBus.3dshapes/HVDCBus_{n}.step"
+        m.m_Filename = f"${{KIPRJMOD}}/HVDCBus.3dshapes/HVDCBus_{n}{SFX}.step"
         fp.Models().push_back(m)
     b.Add(fp)
     pcbnew.SaveBoard(os.path.join(tmp, "mech.kicad_pcb"), b)
@@ -648,7 +697,7 @@ def render():
                         "pcb", "render", "--quality", "high"] + (["--perspective"] if name != "top" else [])
                        + ["--rotate", rot, "--zoom", "0.85", "-w", "1600", "-h", "1100", "--background", "opaque",
                           "-o", f"/w/{name}.png", "mech.kicad_pcb"], check=True, capture_output=True)
-        shutil.copy(os.path.join(tmp, f"{name}.png"), os.path.join(docs, f"hvdc_bus_mech_{name}.png"))
+        shutil.copy(os.path.join(tmp, f"{name}.png"), os.path.join(docs, f"hvdc_bus_{'snap' if SNAP else 'mech'}_{name}.png"))
     print("mech renders ->", docs)
 
 

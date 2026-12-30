@@ -19,7 +19,10 @@ import layout as L
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEV = os.path.normpath(os.path.join(HERE, ".."))
 PCB = os.path.join(DEV, "kicad", "hvdc_bus.kicad_pcb")
-OUT = os.path.join(DEV, "docs", "hvdc_bus_3d.html")
+# HVDC_SNAP=1: the snap-fit draft (mech/snap/, docs/hvdc_bus_snap_3d.html)
+SNAP = os.environ.get("HVDC_SNAP") == "1"
+MECH_DIR = os.path.join(DEV, "mech", "snap") if SNAP else os.path.join(DEV, "mech")
+OUT = os.path.join(DEV, "docs", "hvdc_bus_snap_3d.html" if SNAP else "hvdc_bus_3d.html")
 S_OUT = 12  # px per mm in the texture
 SS = 4      # drawn at SS x and filtered down: smooth (anti-aliased) copper and pad edges
 S = S_OUT * SS
@@ -128,7 +131,7 @@ def mech_mesh(name):
     """STEP -> base64 int16 xyz (0.01 mm, viewer axes) + uint32 triangle indices"""
     import array
     import cadquery as cq
-    path = os.path.join(DEV, "mech", f"hvdc_bus_{name}.step")
+    path = os.path.join(MECH_DIR, f"hvdc_bus_{name}.step")
     if not os.path.exists(path):
         return None
     shape = cq.importers.importStep(path).val()
