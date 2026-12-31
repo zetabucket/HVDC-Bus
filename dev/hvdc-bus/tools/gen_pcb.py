@@ -211,7 +211,7 @@ def build():
         bd.zone(pts, net, F, prio, name + "_top")
         bd.zone(pts, net, B, prio, name + "_bot")
 
-    both([(e, L.BUS_TOP), (L.BUS_X1, L.BUS_TOP), (L.BUS_X1, H - e), (e, H - e)],
+    both([(L.BUS_X0, L.BUS_TOP), (L.BUS_X1, L.BUS_TOP), (L.BUS_X1, H - e), (L.BUS_X0, H - e)],
          "HV_P", 1, "HV_P")
     for ch, x in zip(L.CH_NAMES, L.CH_X):
         o0, o1 = x + L.OUT_X[0], x + L.OUT_X[1]
@@ -220,7 +220,9 @@ def build():
     pts = [(L.NEG_X0, L.NEG_BAND_Y1)]
     for x in L.CH_X:
         t0, t1 = x + L.NEG_TOOTH[0], x + L.NEG_TOOTH[1]
-        pts += [(t0, L.NEG_TOOTH_Y0), (t1, L.NEG_TOOTH_Y0), (t1, L.NEG_BAND_Y0)]
+        # square steps band -> tooth -> band (a diagonal from one tooth's foot to the next
+        # tooth's top left a sliver spike beside each OUT bar after the clearance cut)
+        pts += [(t0, L.NEG_BAND_Y0), (t0, L.NEG_TOOTH_Y0), (t1, L.NEG_TOOTH_Y0), (t1, L.NEG_BAND_Y0)]
     pts[-1] = (pts[-1][0], L.NEG_BAND_Y1)          # band ends at channel D's tooth
     both(pts, "HV_N", 0, "HV_N")
 
