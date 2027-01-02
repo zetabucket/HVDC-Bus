@@ -115,7 +115,7 @@ SN_G = 0.35                    # latch inner face to the base outline (mid heigh
 SN_WW = 7.0                    # window width (open to the top: moulds from top and bottom)
 SN_ZB, SN_ZW = -7.3, -4.9      # latch frame bottom, window bottom edge (0.2 under the latch face)
 SN_CW, SN_CP = 5.6, 1.1        # catch width, protrusion past the outline (~0.7 engagement)
-SN_ZL, SN_ZR, SN_ZT = -4.7, -4.1, -2.3   # catch latch face, ramp foot, ramp top
+SN_ZL, SN_ZR, SN_ZT = -4.4, -3.8, -2.0   # catch latch face, ramp foot, ramp top (+0.3, Shawn 2027-01-02: easier assembly, 0.5 slack under the window edge)
 LUG_T = 2.5                # divider lug plate, on top of the base bosses
 CLEAR30 = 3.4              # M3 clearance through a lug
 # divider-to-base screws: two per edge, eight in all (Shawn 2026-12-28). Top: on the walls
